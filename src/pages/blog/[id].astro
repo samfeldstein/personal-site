@@ -6,7 +6,7 @@ import Date from "../../components/Date.astro";
 import Tags from "../../components/Tags.astro";
 
 import { getCollection, render } from "astro:content";
-// 1. Generate a new path for every collection entry
+
 // 1. Generate a new path for every collection entry
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
@@ -57,7 +57,7 @@ const schema = {
     <slot />
   </header>
   <article>
-    <Content />
+    <!-- <Content /> -->
     {
       reading && (
         <section>
