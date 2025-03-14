@@ -21,10 +21,17 @@ const relevantJobs = [
   "libAssistantNorthLiberty",
 ];
 const relevantProjects = ["regreen", "postoley", "prairieRose"];
+const relevantVolunteer = [
+  "communityHealthAndEquine",
+  "workaway",
+  "frida",
+  "animalRescueLeague",
+];
 
 // Convert selected keys into an array of job objects
 const selectedWork = relevantJobs.map((key) => workHistory[key]);
 const selectedProjects = relevantProjects.map((key) => projects[key]);
+const selectedVolunteer = relevantVolunteer.map((key) => volunteer[key]);
 
 const info = {
   title: "Job Readiness Coach Résumé",
@@ -234,7 +241,7 @@ const info = {
           <h2>Volunteer</h2>
           <div class="volunteer">
             {
-              volunteer.map((entry) => (
+              selectedVolunteer.map((entry) => (
                 <article>
                   <h3>
                     {entry.role} {entry.employer && `@ ${entry.employer}`}
