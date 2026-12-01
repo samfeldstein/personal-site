@@ -10,6 +10,7 @@ Known problems and small cleanups found during a site review on 2026-10-13, upda
 - [x] **Legacy redirects point to a missing page.** `/web-development-projects` and `/projects` went to `/websites`, which doesn’t exist. (Fixed in the plain HTML rebuild: they go to `/code/`, and `/gallery` to `/photos/`, with trailing slashes.)
 - [x] **Project links on the Code page and in the head:** wrong `source` for Little Peaks Pediatric Therapy, mixed `notebook.`/`notes.` domains, and an Atom type on an RSS feed.
 - [x] **404 page read "pleaseemail me."** (Fixed in the plain HTML rebuild.)
+- [ ] **Search Console: "Duplicate, Google chose different canonical than user."** Reported by Search Console on 2026-12-01 as a new reason some pages aren't indexed. Which pages, and why, is unchecked: start from the [Page indexing report](https://search.google.com/search-console/index?resource_id=sc-domain:samfeldstein.xyz) (the owner opens it and shares the affected URLs).
 
 ## Cleanup
 
