@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Sam Feldstein’s personal site (samfeldstein.xyz): plain HTML, CSS and JavaScript (no framework, no build step), served as Cloudflare Workers static assets. No Worker script, no forms. Ported from Astro in October 2026, following the Presswork rebuild (`~/presswork`); the plan is `docs/plain-html-plan.md`, but where it differs from the code, the code is right. Open items are in `docs/ISSUES.md`. **Start with `docs/handoff.md`** for where things stand and what is waiting on the owner; the history is in `docs/makeover-report.md`.
+Sam Feldstein’s personal site (samfeldstein.xyz): plain HTML, CSS and JavaScript (no framework, no build step), served as Cloudflare Workers static assets. No Worker script, no forms. Ported from Astro in October 2026, following the Presswork rebuild (`~/claude/dev/sites/presswork`); the plan is `docs/plain-html-plan.md`, but where it differs from the code, the code is right. Open items are in `docs/ISSUES.md`. **Start with `docs/handoff.md`** for where things stand and what is waiting on the owner; the history is in `docs/makeover-report.md`.
 
 ## Commands
 
@@ -38,8 +38,8 @@ All scripts are dependency-free Node except `scripts/photos.mjs` (`sharp`, `exif
 - **Keep the book theme consistent.** New pages are chapters built from `book.css`; put shared pieces there rather than copying them between page files.
 - **Code page skills** are one plain-text line of names separated by commas, with no "and" before the last one, even when skills are added.
 - **Project names** are approved by the owner in `scripts/projects.json`; a new repository appears only after its name is approved there.
-- **Project descriptions** never repeat the project's name (the title already shows it): "Website for a … in <place>.", then a short line on how it's built ("Built with Astro and Decap CMS", "A custom WordPress theme"). A rebuilt site is dated from the rebuild. A repository's description lives on GitHub, so change it there too (`gh repo edit`), or the monthly run puts the old one back (owner, 2026-11-19).
-- **Screenshots** capture the first screen at 1920x1080 (scaled to the 16:9 files), so a full-screen hero fits whole. They keep their file names, so browsers may show the old ones for up to a week (`_headers`); the owner chose not to rename them (2026-11-19).
+- **Project descriptions** never repeat the project's name (the title already shows it): "Website for a … in <place>.", then a short line on how it's built ("Built with Astro and Decap CMS", "A custom WordPress theme"). A rebuilt site is dated from the rebuild. A repository's description lives on GitHub, so change it there too (`gh repo edit`), or the monthly run puts the old one back.
+- **Screenshots** capture the first screen at 1920x1080 (scaled to the 16:9 files), so a full-screen hero fits whole. They keep their file names, so browsers may show the old ones for up to a week (`_headers`); the owner chose not to rename them.
 - **No third-party hosts.** Nothing loads from a host outside `allowedHosts`; plain `<a>` links to other sites are fine.
 - **Comments:** none in JS or HTML beyond the structural markers (`<!-- page: -->`, `<!-- shared:... -->`, `<!-- gallery -->`, `<!-- projects -->`), because nothing strips them. A short why-comment is allowed in `shared/css/` files (a hack, a browser bug, an ordering constraint), since `sync.mjs` strips CSS comments when it inlines. Put other explanations in `docs/`.
 - Git history is still about 480 MB from the old committed Astro image cache; rewriting it is optional and the owner’s call.
