@@ -253,11 +253,27 @@ test("commit-msg warns without a Verified line but lets the commit through", () 
 });
 
 test("commit-msg is quiet with a Verified line, and ignores comments and the -v diff", () => {
-  assert.equal(commitMsg("Fix the menu\n\nVerified: check, tests\n").err, "");
+  assert.equal(commitMsg("Fix the menu\n\nTask: menu\nVerified: check, tests\n").err, "");
   assert.match(commitMsg("Fix the menu\n# Verified: check\n").err, /Verified:/);
   assert.match(commitMsg("Fix\n\nVerified:\n").err, /Verified:/);
   const scissors = `# ${"-".repeat(24)} >8 ${"-".repeat(24)}\n`;
   assert.match(commitMsg(`Fix\n${scissors}Verified: x\n`).err, /Verified:/);
+});
+
+test("commit-msg warns without a Task line but lets the commit through", () => {
+  const res = commitMsg("Fix the menu\n\nVerified: check\n");
+  assert.equal(res.status, 0);
+  assert.match(res.err, /Task: <short-name>/);
+  assert.doesNotMatch(res.err, /Verified:/);
+  assert.match(commitMsg("Fix\n\nTask:\nVerified: check\n").err, /Task: <short-name>/);
+  assert.match(commitMsg("Fix\n\n# Task: menu\nVerified: check\n").err, /Task: <short-name>/);
+});
+
+test("commit-msg warns about both lines when both are missing", () => {
+  const res = commitMsg("Fix the menu\n");
+  assert.equal(res.status, 0);
+  assert.match(res.err, /Verified:/);
+  assert.match(res.err, /Task: <short-name>/);
 });
 
 test("commit-msg skips merges and fixups", () => {
@@ -267,6 +283,8 @@ test("commit-msg skips merges and fixups", () => {
     writeFileSync(join(dir, ".git", "MERGE_HEAD"), git("rev-parse", "HEAD") + "\n");
     assert.equal(commitMsg("Merge branch 'x'\n", { cwd: dir }).err, "");
   });
+  assert.equal(commitMsg("squash! Fix the menu\n").err, "");
+  assert.equal(commitMsg("amend! Fix the menu\n").err, "");
   assert.match(commitMsg("Merge two pages\n").err, /Verified:/);
 });
 
@@ -280,7 +298,7 @@ test("commit-msg warns when staged check files have no Checks changed line", () 
     writeFileSync(join(dir, "shared", "facts.json"), "{}");
     git("add", "shared/facts.json");
     assert.match(commitMsg("Title\n\nVerified: check\n", { script, cwd: dir }).err, /Checks changed/);
-    assert.equal(commitMsg("Title\n\nChecks changed: new title rule.\n\nVerified: check\n", { script, cwd: dir }).err, "");
+    assert.equal(commitMsg("Title\n\nChecks changed: new title rule.\n\nTask: titles\nVerified: check\n", { script, cwd: dir }).err, "");
   }));
 
 test("commit-msg blocks when MODE=block", () => {
@@ -291,7 +309,10 @@ test("commit-msg blocks when MODE=block", () => {
     assert.match(text, /^MODE=warn$/m);
     writeFileSync(script, text.replace(/^MODE=warn$/m, "MODE=block"));
     assert.equal(commitMsg("Fix the menu\n", { script }).status, 1);
-    assert.equal(commitMsg("Fix the menu\n\nVerified: check\n", { script }).status, 0);
+    assert.equal(commitMsg("Fix the menu\n\nTask: menu\nVerified: check\n", { script }).status, 0);
+    const noTask = commitMsg("Fix the menu\n\nVerified: check\n", { script });
+    assert.equal(noTask.status, 0);
+    assert.match(noTask.err, /Task:/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
