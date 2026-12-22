@@ -73,7 +73,7 @@ The colophon shows the site’s own Lighthouse scores. I run Lighthouse (mobile)
 │                       photos.mjs (builds the gallery from my Lightroom exports), lighthouse.mjs (writes the scores)
 ├── test/               Tests for the scripts and checks
 ├── shared/             Head, running head, end matter, scores, copyright, facts.json, css/
-├── docs/               Handoff, plan, report, ISSUES.md, ROADMAP.md, backup script
+├── docs/               Plan, report, ISSUES.md, ROADMAP.md, backup script
 ├── _archive/           Pages taken off the site but kept (résumés)
 └── site/               Deployed as is
     ├── index.html, published-writing/, photos/, code/, 404.html
