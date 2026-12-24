@@ -31,10 +31,12 @@ jobs:
       group: deployed
       cancel-in-progress: true
     steps:
+      - uses: actions/checkout@v4
       - name: Wait for this commit to go live
         run: |
+          site=$(jq -r .siteUrl site.config.json)
           for i in $(seq 1 30); do
-            live=$(curl -s "https://samfeldstein.xyz/version.txt?t=$(date +%s)" | tr -d '[:space:]')
+            live=$(curl -s "$site/version.txt?t=$(date +%s)" | tr -d '[:space:]')
             if [ "$live" = "$GITHUB_SHA" ]; then echo "Live: $live"; exit 0; fi
             sleep 30
           done
@@ -46,12 +48,17 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Check the live pages
         run: |
+          site=$(jq -r .siteUrl site.config.json)
           fail=0
           for path in / /code/ /photos/ /published-writing/; do
-            status=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 "https://samfeldstein.xyz$path")
+            status=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 "$site$path")
             echo "$status $path"
             [ "$status" = "200" ] || fail=1
+            old=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --retry 2 "https://samfeldstein.xyz$path")
+            echo "$old from samfeldstein.xyz$path"
+            [ "$old" = "301 $site$path" ] || fail=1
           done
           exit $fail

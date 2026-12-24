@@ -2,7 +2,7 @@
 
 > Historical: the site moved back to Astro in December 2026 (issue 10), with the same book design. CLAUDE.md and README.md describe the current site.
 
-Written 2026-10-17. Covers the rebuild of samfeldstein.xyz from Astro to plain HTML, and the redesign as an old book that followed, all on the branch `claude/hopeful-wozniak-oclsqe` (28 commits after `3007f99`). Sources: the git history, the plan (`plain-html-plan.md`, now historical), and the reviews and audits run during the work.
+Written 2026-10-17. Covers the rebuild of samfeldstein.xyz from Astro to plain HTML, and the redesign as an old book that followed, all on the branch `claude/hopeful-wozniak-oclsqe` (28 commits after `1fecf93`). Sources: the git history, the plan (`plain-html-plan.md`, now historical), and the reviews and audits run during the work.
 
 ## Summary
 
@@ -46,7 +46,7 @@ Five read-only subagents audited design, performance, accessibility, SEO and con
 
 ## Results
 
-| | Astro (`3007f99`) | Now |
+| | Astro (`1fecf93`) | Now |
 |---|---|---|
 | Dependencies | 10 runtime, 12 dev | 0 runtime, 3 dev (sharp, exiftool-vendored, wrangler; used by `photos.mjs` and for local preview) |
 | Lockfile | 9,665 lines | 1,664 lines |

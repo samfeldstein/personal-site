@@ -1,6 +1,6 @@
 # Sam Feldstein’s Personal Site
 
-The source for [samfeldstein.xyz](https://samfeldstein.xyz), home to my published writing, photography, and coding projects.
+The source for [samfeldstein.com](https://samfeldstein.com), home to my published writing, photography, and coding projects.
 
 I keep this repo public mainly as a code sample. You’re welcome to read it, borrow from it, or fork it. The content is mine.
 
