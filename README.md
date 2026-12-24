@@ -45,7 +45,7 @@ The Code page lists my public GitHub repositories, plus a few client sites. [scr
 
 ### Photo gallery
 
-The Photography page is built from what I export from Lightroom. The exports stay outside this repo, and [scripts/photos.mjs](scripts/photos.mjs) reads each photo’s title, alt text, date, and location with ExifTool, writes WebP copies at several widths into `public/img/photos/`, and lists them, newest first, in `src/data/photos.json`. I write alt text once in Lightroom and it carries through to the site, while captions stay private. If a photo is missing a title, alt text, or location, the script stops and lists it.
+The Photography page is built from what I export from Lightroom. The exports stay outside this repo, and [scripts/photos.mjs](scripts/photos.mjs) reads each photo’s title, alt text, date, and location with ExifTool, writes AVIF copies at several widths into `public/img/photos/`, and lists them, newest first, in `src/data/photos.json`. I write alt text once in Lightroom and it carries through to the site, while captions stay private. If a photo is missing a title, alt text, or location, the script stops and lists it.
 
 The gallery is a justified mosaic: each row fills the width at one height, and every photo keeps its own shape. Hovering or focusing a photo shows its title, location, and date. Clicking opens it full screen in a `<dialog>`, with arrow keys to move through photos and Escape to close. Without JavaScript, each photo is still a plain link to the full image.
 
