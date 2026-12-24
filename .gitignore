@@ -1,4 +1,4 @@
-# dependencies (only used by scripts/photos.mjs and wrangler)
+# dependencies
 node_modules/
 
 # baseline build of the old Astro site, for comparison
@@ -27,13 +27,12 @@ templates/
 # Claude Code agent worktrees
 .claude/worktrees/
 
-# leftovers from the old Astro build
-.astro/
-.jampack/
+# Astro's build output and cache
 dist/
+.astro/
 
-# written by scripts/version.mjs during Cloudflare builds
-site/version.txt
+# leftovers from the first Astro site
+.jampack/
 
 # Lighthouse reports
 *.report.html

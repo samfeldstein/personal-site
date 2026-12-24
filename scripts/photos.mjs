@@ -14,15 +14,15 @@
   (Sublocation, City, State, Country) with ExifTool. The caption
   (Description) is private and never read. If any photo lacks a title, Alt
   Text or location, it lists them and stops before changing anything.
-  Otherwise it writes WebP copies at the widths below into site/img/photos/
-  (only the ones that don't exist yet; sharp writes no metadata), deletes
-  copies of photos that are gone, and rewrites the gallery between the
-  <!-- gallery --> markers in site/photos/index.html, newest first.
+  Otherwise it writes WebP copies at the widths below into
+  public/img/photos/ (only the ones that don't exist yet; sharp writes no
+  metadata), lists the photos newest first in src/data/photos.json, which the
+  Photos page reads, and deletes copies of photos that are gone.
 
   A changed photo that keeps its file name keeps its old WebPs; delete
-  site/img/photos/<name>-*.webp first to regenerate them.
+  public/img/photos/<name>-*.webp first to regenerate them.
 */
-import { readdirSync, readFileSync, writeFileSync, existsSync, unlinkSync, mkdirSync, statSync } from "node:fs";
+import { readdirSync, writeFileSync, existsSync, unlinkSync, mkdirSync, statSync } from "node:fs";
 import { join, parse, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -32,26 +32,12 @@ import { MONTHS, altText, defaultPhotosDir, missingMeta, photoDate, place, shown
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const SOURCE = process.env.PHOTOS_DIR || defaultPhotosDir();
-const OUT = join(root, "site/img/photos");
-const PAGE = join(root, "site/photos/index.html");
+const OUT = process.env.PHOTOS_OUT || join(root, "public/img/photos");
+const LIST = process.env.PHOTOS_LIST || join(root, "src/data/photos.json");
 const WIDTHS = [256, 480, 691, 936, 1150, 1382, 1640, 1850, 2048];
-const ROW = { small: 160, wide: 320, vw: 22, from: 728, to: 1455, stretch: 1.3 };
-const sizes = (ratio) => {
-  const r = ratio * ROW.stretch;
-  const phone = r * ROW.small;
-  return `(min-width: ${ROW.to}px) ${Math.round(r * ROW.wide)}px, (min-width: ${ROW.from}px) ${(r * ROW.vw).toFixed(1)}vw, ${phone > 340 ? "100vw" : `${Math.round(phone)}px`}`;
-};
-
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 if (!existsSync(SOURCE) || !statSync(SOURCE).isDirectory()) {
   console.error(`photos: no export folder at ${SOURCE}; export the Website collection from Lightroom there, or set PHOTOS_DIR. Nothing changed.`);
-  process.exit(1);
-}
-const html = readFileSync(PAGE, "utf8");
-const re = /(<!-- gallery -->)[\s\S]*?(\n\s*<!-- \/gallery -->)/;
-if (!re.test(html)) {
-  console.error("photos: site/photos/index.html is missing the <!-- gallery --> ... <!-- /gallery --> markers; nothing changed");
   process.exit(1);
 }
 const files = readdirSync(SOURCE).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
@@ -119,6 +105,10 @@ photos.sort((a, b) => {
   return new Date(b.date) - new Date(a.date);
 });
 
+// The list is written before anything is deleted, so it never names a missing file.
+const list = photos.map((p) => ({ name: p.name, title: p.shown, place: p.place, month: p.month, alt: p.alt, width: p.width, height: p.height, widths: p.widths }));
+writeFileSync(LIST, `[\n${list.map((p) => `  ${JSON.stringify(p)}`).join(",\n")}\n]\n`);
+
 const keep = new Set(photos.flatMap((p) => p.widths.map((w) => `${p.name}-${w}.webp`)));
 for (const f of readdirSync(OUT)) {
   if (f.endsWith(".webp") && !keep.has(f)) {
@@ -126,14 +116,4 @@ for (const f of readdirSync(OUT)) {
     console.log(`deleted img/photos/${f}`);
   }
 }
-
-const img = (p, i) => {
-  const url = (w) => `/img/photos/${p.name}-${w}.webp`;
-  const priority = i === 0 ? ' loading="eager" decoding="async" fetchpriority="high"' : ' loading="lazy" decoding="async"';
-  const info = `<span class="thumb-info"><span class="thumb-title">${esc(p.shown)}</span>${p.place ? `<span class="thumb-place">${esc(p.place)}</span>` : ""}${p.month ? `<span class="thumb-date">${p.month}</span>` : ""}</span>`;
-  const ratio = +(p.width / p.height).toFixed(3);
-  return `      <li style="--r: ${ratio}"><a class="thumb" href="${url(p.widths.at(-1))}" data-title="${esc(p.shown)}"${p.place ? ` data-place="${esc(p.place)}"` : ""} data-date="${p.month}"><img src="${url(p.widths[1] ?? p.widths[0])}" srcset="${p.widths.map((w) => `${url(w)} ${w}w`).join(", ")}" sizes="${sizes(ratio)}" alt="${esc(p.alt)}"${priority} width="${p.width}" height="${p.height}">${info}</a></li>`;
-};
-
-writeFileSync(PAGE, html.replace(re, (_, open, close) => `${open}\n${photos.map(img).join("\n")}${close}`));
 console.log(`photos: ${photos.length} photos in the gallery`);

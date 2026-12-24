@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+import Chapter from "../components/Chapter.astro";
+import WorkEntry from "../components/WorkEntry.astro";
+import { projects, skills } from "../lib/data.js";
+import "../styles/code.css";
+
+const sections = [
+  { key: "professional", title: "Professional Projects", class: "projects projects-grid" },
+  { key: "personal", title: "Personal Projects", class: "projects" },
+]
+  .map((section) => ({ ...section, projects: projects.filter((project) => project.section === section.key) }))
+  .filter((section) => section.projects.length);
+---
+
+<Base
+  title="Code"
+  description="Websites and software by Sam Feldstein, a web developer in Denver, CO: client sites for small businesses and personal projects."
+>
+  <Chapter number={1} title="Code" subtitle="Professional and personal projects." />
+  <main id="main-content" class="book-page">
+    <section class="skills" aria-labelledby="skills">
+      <h2 id="skills" class="visually-hidden">Skills</h2>
+      <p>{skills.join(", ")}</p>
+    </section>
+    <p class="hire"><a href="https://github.com/samfeldstein">GitHub</a> <span aria-hidden="true">·</span> <a href="mailto:sam@presswork.dev">Hire me</a></p>
+    {
+      sections.map((section) => (
+        <section class={section.class} aria-labelledby={`${section.key}-works`}>
+          <h2 id={`${section.key}-works`}>{section.title}</h2>
+          <ol class="works" role="list">
+            {section.projects.map((project) => (
+              <WorkEntry url={project.url} title={project.name} date={project.date} image={project.image} alt={project.alt}>
+                {project.description ? <i>{project.description}</i> : <span class="work-type">{project.kind}</span>}
+              </WorkEntry>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </main>
+</Base>

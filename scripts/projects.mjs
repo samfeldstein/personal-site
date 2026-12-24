@@ -1,67 +1,65 @@
 #!/usr/bin/env node
 /*
-  projects.mjs: writes the list of GitHub repositories on /code/.
+  projects.mjs: writes the list of projects on /code/ to
+  src/data/project-list.json, and new skills to src/data/skills.json.
 
     node scripts/projects.mjs             update the list, report repositories waiting for approval
     node scripts/projects.mjs --approve   also approve the waiting ones under their suggested names
-    --file repos.json             read the repositories from a file instead of GitHub
-    --page path/to/index.html     write to another page
-    --names path/to/names.json    use another approved-names file
+    --yes                     add missing languages to the skills without asking
+    --file repos.json         read the repositories from a file instead of GitHub
+    --names path/to/names.json, --out path/to/list.json, --skills path/to/skills.json
+                              use other files
 
   Fetches the public repositories of samfeldstein from the GitHub API
   (a GITHUB_TOKEN environment variable is used if set) and leaves out forks,
   archived and private repositories and the profile README repository.
-  Only repositories listed in projects.json are shown, under the name given
-  there; that is the owner's approval of each name. New repositories stay
-  off the page and are reported with a suggested name until approved, either
-  with --approve or by adding them to projects.json by hand. The list goes
-  between the <!-- projects --> markers in site/code/index.html as two
-  sections, Professional then Personal, each newest first. projects.json gives
-  every project a section ("sections" by repository name, or "section" on an
-  "others" entry); one without a section goes under Personal with a warning.
-  An optional "image" (file in site/img/projects/) and "alt" per project
-  ("images" by name, or on an "others" entry) adds a picture to the entry.
-  A repository's date is its GitHub creation month unless projects.json gives
-  another under "started" (YYYY-MM), for projects older than their repository.
-  A repository's entry links to its GitHub homepage field when set, unless
-  projects.json lists it under "linkToRepo" (for sites that are only a
-  rendered list); one with a homepage that is in neither "sites" nor
-  "linkToRepo" gets a warning, so each link target is decided on purpose.
-  Sites that are not GitHub repositories go under "others" in projects.json
-  (name, url, started, description) and are merged into the list by date.
+  Only repositories listed in scripts/projects.json are shown, under the name
+  given there; that is the owner's approval of each name. New repositories
+  stay off the page and are reported with a suggested name until approved,
+  either with --approve or by adding them to scripts/projects.json by hand.
+  The list is newest first; the Code page splits it into Professional and
+  Personal. scripts/projects.json gives every project a section ("sections" by
+  repository name, or "section" on an "others" entry); one without a section
+  goes under Personal with a warning. An optional "image" (file in
+  public/img/projects/) and "alt" per project ("images" by name, or on an
+  "others" entry) adds a picture to the entry.
+  A repository's date is its GitHub creation month unless scripts/projects.json
+  gives another under "started" (YYYY-MM), for projects older than their
+  repository. A repository's entry links to its GitHub homepage field when set,
+  unless "linkToRepo" lists it (for sites that are only a rendered list); one
+  with a homepage that is in neither "sites" nor "linkToRepo" gets a warning,
+  so each link target is decided on purpose. Sites that are not GitHub
+  repositories go under "others" (name, url, started, description) and are
+  merged into the list by date.
   It also checks the languages GitHub counts in each listed repository: any
-  that makes up at least a fifth of one and is missing from the skills line on
-  the Code page is added to the line (before Claude, if it's last), unless
-  projects.json lists it under "notSkills". It asks first, in a terminal; with
-  no terminal it only reports it, unless --yes is given. Move it where it belongs by hand.
+  that makes up at least a fifth of one and is missing from the skills is added
+  to them (before Claude, if it's last), unless "notSkills" lists it. It asks
+  first, in a terminal; with no terminal it only reports it, unless --yes is
+  given. Move it where it belongs by hand.
 
   If GitHub can't be reached or no approved repositories remain, it prints a
-  warning and exits 0 with the page unchanged, so a build never fails or
-  empties the list. Characters outside the site's font subset (emoji, for
-  example) are dropped from descriptions so check.mjs's font coverage still
-  passes. Then run sync, check and commit.
+  warning and exits 0 with nothing changed. Characters outside the site's font
+  subset (emoji, for example) are dropped from descriptions. This script uses
+  no npm packages, because the monthly GitHub Action runs it without any in the
+  job that can write to the repository.
 */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { YEAR_MONTH } from "../src/lib/dates.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
-const PAGE = join(root, "site/code/index.html");
+const LIST_FILE = join(root, "src/data/project-list.json");
+const SKILLS_FILE = join(root, "src/data/skills.json");
+const BOOK_CSS = join(root, "src/styles/book.css");
 const NAMES_FILE = join(here, "projects.json");
 const API = "https://api.github.com/users/samfeldstein/repos?per_page=100&type=owner&sort=pushed";
 const PROFILE = "samfeldstein";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ACRONYMS = new Set(["rss", "css", "html", "js", "ui", "api", "cli", "csa", "osint"]);
 const SMALL = new Set(["a", "an", "and", "the", "of", "for", "to", "in", "on"]);
 const MAIN_LANGUAGE = 0.2;
 const LANGUAGE_SKILL = { Shell: "Bash", SCSS: "Sass" };
-const MARKERS = /(<!-- projects -->)[\s\S]*?(\n[ \t]*<!-- \/projects -->)/;
-const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const IMAGE_SIZES = "(min-width: 56em) min(600px, 50vw - 4.5rem), min(100vw - 3rem, 650px)";
-
-export const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 export function filterRepos(repos) {
   return repos
@@ -79,11 +77,6 @@ export function badStarted(others = []) {
   return others.filter((other) => !YEAR_MONTH.test(other.started ?? ""));
 }
 
-export function skillsIn(html) {
-  const match = html.match(/<section class="skills"[\s\S]*?<p>([^<]*)<\/p>/);
-  return match ? match[1].split(",").map((skill) => skill.trim()).filter(Boolean) : [];
-}
-
 export function missingSkills(languages, skills, skip = []) {
   const known = new Set([...skills, ...skip].map((s) => s.toLowerCase()));
   const missing = new Map();
@@ -98,11 +91,8 @@ export function missingSkills(languages, skills, skip = []) {
   return [...missing].map(([skill, repos]) => ({ skill, repos }));
 }
 
-export function addSkills(html, add) {
-  const skills = skillsIn(html);
-  if (!add.length || !skills.length) return html;
-  const last = skills.at(-1) === "Claude" ? [skills.pop()] : [];
-  return html.replace(/(<section class="skills"[\s\S]*?<p>)[^<]*(<\/p>)/, (_, open, close) => `${open}${[...skills, ...add, ...last].join(", ")}${close}`);
+export function addSkills(skills, add) {
+  return skills.at(-1) === "Claude" ? [...skills.slice(0, -1), ...add, "Claude"] : [...skills, ...add];
 }
 
 async function confirm(question) {
@@ -141,25 +131,13 @@ export function repoLink(repo) {
   return /^https?:\/\/\S+$/i.test(home) ? home : repo.html_url;
 }
 
-export function formatDate(iso) {
-  const d = new Date(iso);
-  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return { datetime: `${d.getUTCFullYear()}-${month}`, text: `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` };
-}
-
-const FONT_RANGES = (() => {
-  try {
-    const css = readFileSync(join(root, "shared/css/book.css"), "utf8");
-    const ranges = [...css.matchAll(/unicode-range:\s*([^;]+);/g)].flatMap((m) =>
-      m[1].split(",").map((part) => {
-        const [a, b] = part.trim().replace(/^U\+/i, "").split("-");
-        return [parseInt(a, 16), parseInt(b ?? a, 16)];
-      }),
-    );
-    if (ranges.length) return ranges;
-  } catch {}
-  return [[0x20, 0x7e], [0xa0, 0xff]];
-})();
+const FONT_RANGES = [...readFileSync(BOOK_CSS, "utf8").matchAll(/unicode-range:\s*([^;]+);/g)].flatMap((m) =>
+  m[1].split(",").map((part) => {
+    const [a, b] = part.trim().replace(/^U\+/i, "").split("-");
+    return [parseInt(a, 16), parseInt(b ?? a, 16)];
+  }),
+);
+if (!FONT_RANGES.length) throw new Error(`no unicode-range in ${BOOK_CSS}`);
 
 export const inFont = (text) =>
   [...text]
@@ -168,37 +146,22 @@ export const inFont = (text) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export const SECTIONS = [
-  { key: "professional", title: "Professional Projects" },
-  { key: "personal", title: "Personal Projects" },
-];
+const SECTIONS = ["professional", "personal"];
 
-export function sectionOf(key, sections = {}) {
-  return SECTIONS.some((s) => s.key === sections[key]) ? sections[key] : "personal";
-}
+export const sectionOf = (key, sections = {}) => (SECTIONS.includes(sections[key]) ? sections[key] : "personal");
 
-export const smallImage = (file) => file.replace(/\.webp$/, "-640.webp");
-
-export function renderEntry(repo, name = displayName(repo.name), picture = null) {
-  const date = formatDate(repo.created_at);
-  const desc = inFont(repo.description ?? "").replace(/'/g, "\u2019").replace(/[.\s]+$/, "");
-  const type = /^https?:\/\//i.test(repo.homepage ?? "") ? "Website" : "Source code";
-  const image = picture?.image ? `<img class="work-image" src="/img/projects/${esc(picture.image)}" srcset="/img/projects/${esc(smallImage(picture.image))} 640w, /img/projects/${esc(picture.image)} 1280w" sizes="${IMAGE_SIZES}" width="1280" height="720" loading="lazy" alt="${esc(picture.alt ?? "")}">` : "";
-  return `        <li><a href="${esc(repoLink(repo))}">${image}<span class="work-line"><cite class="work-title">${esc(name)}</cite><time datetime="${date.datetime}">${date.text}</time></span><span class="work-source">${desc ? `<i>${esc(desc)}</i>` : `<span class="work-type">${type}</span>`}</span></a></li>`;
-}
-
-export function renderEntries(repos, names = {}, images = {}) {
-  return repos.map((repo) => renderEntry(repo, names[repo.name] ?? displayName(repo.name), images[repo.name])).join("\n");
-}
-
-export function renderSections(repos, names = {}, sections = {}, images = {}) {
-  return SECTIONS.map(({ key, title }) => ({ key, title, repos: repos.filter((repo) => sectionOf(repo.name, sections) === key) }))
-    .filter((section) => section.repos.length)
-    .map(
-      ({ key, title, repos }) =>
-        `    <section class="${key === "professional" ? "projects projects-grid" : "projects"}" aria-labelledby="${key}-works">\n      <h2 id="${key}-works">${title}</h2>\n      <ol class="works" role="list">\n${renderEntries(repos, names, images)}\n      </ol>\n    </section>`,
-    )
-    .join("\n");
+/** One entry of src/data/project-list.json. The page shows "kind" only when there is no description. */
+export function toEntry(repo, { names = {}, sections = {}, images = {} } = {}) {
+  const picture = images[repo.name];
+  return {
+    name: names[repo.name] ?? displayName(repo.name),
+    url: repoLink(repo),
+    date: new Date(repo.created_at).toISOString().slice(0, 7),
+    section: sectionOf(repo.name, sections),
+    description: inFont(repo.description ?? "").replace(/'/g, "\u2019").replace(/[.\s]+$/, ""),
+    kind: /^https?:\/\//i.test(repo.homepage ?? "") ? "Website" : "Source code",
+    ...(picture?.image ? { image: picture.image, alt: picture.alt } : {}),
+  };
 }
 
 export function splitApproved(repos, names) {
@@ -206,13 +169,6 @@ export function splitApproved(repos, names) {
     shown: repos.filter((repo) => Object.hasOwn(names, repo.name)),
     waiting: repos.filter((repo) => !Object.hasOwn(names, repo.name)),
   };
-}
-
-export const hasMarkers = (html) => MARKERS.test(html);
-
-export function replaceBlock(html, entries) {
-  if (!hasMarkers(html)) throw new Error("missing the <!-- projects --> ... <!-- /projects --> markers");
-  return html.replace(MARKERS, (_, open, close) => `${open}\n${entries}${close}`);
 }
 
 function nextLink(header) {
@@ -268,7 +224,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     return args[i + 1];
   };
   const file = option("--file");
-  const page = option("--page") ?? PAGE;
+  const listFile = option("--out") ?? LIST_FILE;
+  const skillsFile = option("--skills") ?? SKILLS_FILE;
   const namesFile = option("--names") ?? NAMES_FILE;
   let config, names;
   try {
@@ -280,21 +237,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
 
-  const html = readFileSync(page, "utf8");
-  if (!hasMarkers(html)) {
-    console.error(`projects: ${page} is missing the <!-- projects --> ... <!-- /projects --> markers`);
-    process.exit(1);
-  }
+  const skills = JSON.parse(readFileSync(skillsFile, "utf8"));
 
   let repos;
   try {
     repos = filterRepos(applyStarted(file ? readRepos(file) : await fetchRepos(), config.started));
     for (const repo of undecidedHomepages(repos.filter((r) => Object.hasOwn(names, r.name)), config)) {
-      console.warn(`projects: warning: ${repo.name} has a homepage (${repo.homepage}); list it under "sites" in projects.json to link to it, or under "linkToRepo" to link to the GitHub repository`);
+      console.warn(`projects: warning: ${repo.name} has a homepage (${repo.homepage}); list it under "sites" in scripts/projects.json to link to it, or under "linkToRepo" to link to the GitHub repository`);
     }
     repos = applyLinkToRepo(repos, config.linkToRepo);
   } catch (err) {
-    console.error(`projects: warning: couldn't get the repositories (${err.message}); the page is unchanged`);
+    console.error(`projects: warning: couldn't get the repositories (${err.message}); nothing changed`);
     process.exit(0);
   }
   let { shown, waiting } = splitApproved(repos, names);
@@ -307,16 +260,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (waiting.length) {
     console.log("projects: waiting for your approval (not on the site yet):");
     for (const repo of waiting) console.log(`  ${repo.name} → "${displayName(repo.name)}"`);
-    console.log("  Approve these names with `node scripts/projects.mjs --approve`, or add them to projects.json with the names you want.");
+    console.log("  Approve these names with `node scripts/projects.mjs --approve`, or add them to scripts/projects.json with the names you want.");
   }
   if (!shown.length) {
-    console.error("projects: warning: no approved repositories; the page is unchanged");
+    console.error("projects: warning: no approved repositories; nothing changed");
     process.exit(0);
   }
 
   const undated = badStarted(config.others);
   if (undated.length) {
-    console.error(`projects: ${undated.map((other) => other.name).join(", ")} in "others" needs a "started" of YYYY-MM; the page is unchanged`);
+    console.error(`projects: ${undated.map((other) => other.name).join(", ")} in "others" needs a "started" of YYYY-MM; nothing changed`);
     process.exit(1);
   }
   const extras = (config.others ?? []).map((other) => ({ name: other.name, homepage: other.url, description: other.description, created_at: `${other.started}-01T00:00:00Z` }));
@@ -329,27 +282,28 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const extra of extras) names[extra.name] = extra.name;
   const listed = [...shown, ...extras].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   for (const entry of listed) {
-    if (!SECTIONS.some((s) => s.key === sections[entry.name])) console.warn(`projects: warning: ${entry.name} has no "section" in projects.json; listing it under Personal`);
+    if (!SECTIONS.includes(sections[entry.name])) console.warn(`projects: warning: ${entry.name} has no "section" in scripts/projects.json; listing it under Personal`);
   }
-  let out = replaceBlock(html, renderSections(listed, names, sections, images));
-  console.log(`projects: ${shown.length} repositories on the page`);
+  const add = [];
 
   if (!file) {
     try {
-      const add = [];
-      for (const { skill, repos } of missingSkills(await fetchLanguages(shown), skillsIn(html), config.notSkills)) {
-        const where = `${skill} is a main language of ${repos.join(", ")} but not in the Code page skills`;
+      for (const { skill, repos } of missingSkills(await fetchLanguages(shown), skills, config.notSkills)) {
+        const where = `${skill} is a main language of ${repos.join(", ")} but not in the Code page's skills`;
         if (await confirm(`projects: ${where}. Add it?`)) {
           add.push(skill);
-          console.log(`projects: added ${skill} to the skills line; move it where it belongs, or list it under "notSkills" in projects.json`);
+          console.log(`projects: added ${skill} to src/data/skills.json; move it where it belongs, or list it under "notSkills" in scripts/projects.json`);
         } else {
-          console.log(`projects: left ${skill} out; list it under "notSkills" in projects.json to stop this question`);
+          console.log(`projects: left ${skill} out; list it under "notSkills" in scripts/projects.json to stop this question`);
         }
       }
-      out = addSkills(out, add);
     } catch (err) {
       console.error(`projects: warning: couldn't check the languages (${err.message})`);
     }
   }
-  writeFileSync(page, out);
+
+  const list = listed.map((entry) => toEntry(entry, { names, sections, images }));
+  writeFileSync(listFile, JSON.stringify(list, null, 2) + "\n");
+  if (add.length) writeFileSync(skillsFile, `[${addSkills(skills, add).map((skill) => JSON.stringify(skill)).join(", ")}]\n`);
+  console.log(`projects: ${shown.length} repositories in the list`);
 }

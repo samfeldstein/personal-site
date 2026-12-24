@@ -1,5 +1,7 @@
 # The October 2026 makeover: report
 
+> Historical: the site moved back to Astro in December 2026 (issue 10), with the same book design. CLAUDE.md and README.md describe the current site.
+
 Written 2026-10-17. Covers the rebuild of samfeldstein.xyz from Astro to plain HTML, and the redesign as an old book that followed, all on the branch `claude/hopeful-wozniak-oclsqe` (28 commits after `3007f99`). Sources: the git history, the plan (`plain-html-plan.md`, now historical), and the reviews and audits run during the work.
 
 ## Summary

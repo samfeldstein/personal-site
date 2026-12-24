@@ -1,0 +1,45 @@
+---
+import { photos } from "../lib/data.js";
+import { ratioOf, sizes } from "../lib/gallery.js";
+
+const items = photos.map((photo, i) => {
+  const url = (width) => `/img/photos/${photo.name}-${width}.webp`;
+  const ratio = ratioOf(photo);
+  return {
+    ...photo,
+    ratio,
+    href: url(photo.widths.at(-1)),
+    src: url(photo.widths[1] ?? photo.widths[0]),
+    srcset: photo.widths.map((width) => `${url(width)} ${width}w`).join(", "),
+    sizes: sizes(ratio),
+    first: i === 0,
+  };
+});
+---
+
+<ul class="gallery" role="list">
+  {
+    items.map((item) => (
+      <li style={`--r: ${item.ratio}`}>
+        <a class="thumb" href={item.href} data-title={item.title} data-place={item.place} data-date={item.month}>
+          <img
+            src={item.src}
+            srcset={item.srcset}
+            sizes={item.sizes}
+            alt={item.alt}
+            loading={item.first ? "eager" : "lazy"}
+            decoding="async"
+            fetchpriority={item.first ? "high" : undefined}
+            width={item.width}
+            height={item.height}
+          />
+          <span class="thumb-info">
+            <span class="thumb-title">{item.title}</span>
+            <span class="thumb-place">{item.place}</span>
+            {item.month && <span class="thumb-date">{item.month}</span>}
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

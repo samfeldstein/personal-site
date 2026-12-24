@@ -1,0 +1,28 @@
+---
+// One entry in a list of works. The slot is the line under the title.
+import { monthLabel } from "../lib/dates.js";
+
+const { url, title, date, image, alt } = Astro.props;
+const small = image?.replace(/\.webp$/, "-640.webp");
+---
+
+<li>
+  <a href={url}>
+    {
+      image && (
+        <img
+          class="work-image"
+          src={`/img/projects/${image}`}
+          srcset={`/img/projects/${small} 640w, /img/projects/${image} 1280w`}
+          sizes="(min-width: 56em) min(600px, 50vw - 4.5rem), min(100vw - 3rem, 650px)"
+          width="1280"
+          height="720"
+          loading="lazy"
+          alt={alt}
+        />
+      )
+    }
+    <span class="work-line"><cite class="work-title">{title}</cite><time datetime={date}>{monthLabel(date)}</time></span>
+    <span class="work-source"><slot /></span>
+  </a>
+</li>
