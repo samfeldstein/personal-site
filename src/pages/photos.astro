@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+import Chapter from "../components/Chapter.astro";
+import Gallery from "../components/Gallery.astro";
+import "../styles/photos.css";
+---
+
+<Base title="Photography" description="Photos I’ve taken.">
+  <Chapter number={2} title="Photography" />
+  <main id="main-content" class="gallery-page">
+    <Gallery />
+  </main>
+  <Fragment slot="after">
+    <dialog class="lightbox" closedby="any" tabindex="-1" aria-labelledby="lightbox-title">
+      <form method="dialog"><button class="lightbox-close" aria-label="Close" autofocus><span aria-hidden="true">×</span></button></form>
+      <figure>
+        <img class="lightbox-image" src="data:," alt="" />
+        <figcaption aria-live="polite">
+          <span class="lightbox-title" id="lightbox-title">Photo</span>
+          <span class="lightbox-place"></span>
+          <span class="lightbox-date"></span>
+        </figcaption>
+      </figure>
+      <button class="lightbox-prev" type="button" aria-label="Previous photo">‹</button>
+      <button class="lightbox-next" type="button" aria-label="Next photo">›</button>
+    </dialog>
+    <script src="../scripts/gallery.js"></script>
+  </Fragment>
+</Base>

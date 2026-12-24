@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Planner",
+    "url": "https://github.com/samfeldstein/planner",
+    "date": "2026-11",
+    "section": "personal",
+    "description": "An installable, offline iPhone PWA for todos. No accounts, no backend, no dependencies",
+    "kind": "Source code"
+  },
+  {
+    "name": "Presswork Web Co",
+    "url": "https://presswork.dev",
+    "date": "2026-10",
+    "section": "professional",
+    "description": "My freelance business site. Plain HTML, CSS, and JavaScript on Cloudflare Workers",
+    "kind": "Website",
+    "image": "presswork-web-co.webp",
+    "alt": "Home page: Your website, fully managed"
+  },
+  {
+    "name": "Notebook Site",
+    "url": "https://notebook-site.samfeldstein.workers.dev",
+    "date": "2026-10",
+    "section": "personal",
+    "description": "A read-only website and template for my Markdown notebook",
+    "kind": "Website"
+  },
+  {
+    "name": "RSS Feeds",
+    "url": "https://github.com/samfeldstein/rss-feeds",
+    "date": "2026-10",
+    "section": "personal",
+    "description": "Collection of rss feeds for sites that don’t have them",
+    "kind": "Source code"
+  },
+  {
+    "name": "Prairie Rose Arena",
+    "url": "https://prairierosearena.com/",
+    "date": "2026-10",
+    "section": "professional",
+    "description": "Website for a year-round equine event center and horse motel in Elkhart, Iowa. Built with Astro and Decap CMS",
+    "kind": "Website",
+    "image": "prairie-rose-arena.webp",
+    "alt": "Home page: the name in outlined wood type above a drawing of a wild rose"
+  },
+  {
+    "name": "Little Peaks Pediatric Therapy",
+    "url": "https://littlepeakspediatrictherapy.com/",
+    "date": "2026-05",
+    "section": "professional",
+    "description": "Website for an in-home and virtual pediatric physical therapy practice in Firestone, Colorado. Plain HTML, CSS, and JavaScript on Cloudflare Workers",
+    "kind": "Website",
+    "image": "little-peaks-pediatric-therapy.webp",
+    "alt": "Home page: the logo, with figures walking and in wheelchairs on blue mountain peaks, and the line Providing whole-child care to children of all ages and abilities"
+  },
+  {
+    "name": "Shelf Talkers",
+    "url": "https://shelftalkers.samfeldstein.xyz",
+    "date": "2025-06",
+    "section": "personal",
+    "description": "A simple web app for formatting shelf talkers",
+    "kind": "Website"
+  },
+  {
+    "name": "Postoley Dance Ensemble",
+    "url": "https://postoley.org",
+    "date": "2025-04",
+    "section": "professional",
+    "description": "Website for a folk dance ensemble in Boulder, Colorado. Built with Astro and Decap CMS",
+    "kind": "Website",
+    "image": "postoley-dance-ensemble.webp",
+    "alt": "Home page: illuminated headings above photos of folk dancers"
+  },
+  {
+    "name": "Digital Notebook",
+    "url": "https://notes.samfeldstein.xyz/",
+    "date": "2024-10",
+    "section": "personal",
+    "description": "A wiki-like personal notebook built with Astro. Superseded by my notebook site project",
+    "kind": "Website"
+  },
+  {
+    "name": "Personal Site",
+    "url": "https://samfeldstein.xyz",
+    "date": "2024-06",
+    "section": "personal",
+    "description": "My personal website, built with Astro",
+    "kind": "Website"
+  },
+  {
+    "name": "ReGreen Big Bend",
+    "url": "https://regreenbigbend.com/",
+    "date": "2024-06",
+    "section": "professional",
+    "description": "Website for an organization conserving and restoring native desert habitat in Texas’s Big Bend. A custom WordPress theme",
+    "kind": "Website",
+    "image": "regreen-big-bend.webp",
+    "alt": "Home page: outlined title and the line Conserving and restoring native habitat in Texas's Big Bend"
+  }
+]

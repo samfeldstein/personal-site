@@ -1,0 +1,15 @@
+{
+  "root": "dist",
+  "built": true,
+  "siteUrl": "https://samfeldstein.xyz",
+  "timeZone": "America/Denver",
+  "moduleScripts": true,
+  "allowedHosts": ["notes.samfeldstein.xyz", "www.w3.org"],
+  "sizeBudgetKB": { "default": 16, "/photos/": 24 },
+  "guardedPaths": [
+    "^package\\.json$",
+    "^\\.github/workflows/",
+    "^scripts/projects\\.mjs$",
+    "^src/data/about\\.json$"
+  ]
+}
