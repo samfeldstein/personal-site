@@ -79,6 +79,7 @@ The colophon shows the site’s own Lighthouse scores. I run Lighthouse (mobile)
 ├── scripts/            projects.mjs + projects.json (the Code page's project list and approved names),
 │                       photos.mjs (builds the gallery from my Lightroom exports),
 │                       lighthouse.mjs (writes the scores), screenshots.mjs (project pictures)
+│                       csp.mjs and version.mjs (run by the build: the security header, the commit)
 ├── test/               Tests for the scripts and the built pages
 ├── docs/               History (plan, report, old issues) and the backup script
 ├── _archive/           Pages taken off the site but kept (résumés)

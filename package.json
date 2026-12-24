@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "dev:phone": "astro dev --host",
-    "build": "astro build && node scripts/version.mjs",
+    "build": "astro build && node scripts/csp.mjs && node scripts/version.mjs",
     "preview": "npm run build && wrangler dev",
     "test": "node --test test/*.test.mjs",
     "photos": "node scripts/photos.mjs",
