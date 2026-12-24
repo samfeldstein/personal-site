@@ -6,35 +6,37 @@ if (dialog && thumbs.length && typeof dialog.showModal === "function") {
   const title = dialog.querySelector(".lightbox-title");
   const place = dialog.querySelector(".lightbox-place");
   const date = dialog.querySelector(".lightbox-date");
-  const sharper = new Map();
   let current = 0;
 
   const at = (index) => (index + thumbs.length) % thumbs.length;
 
-  // The file for the full-screen size, once it's ready to show.
-  const load = (index) => {
-    if (!sharper.has(index)) {
-      const file = new Image();
-      file.sizes = "90vw";
-      file.srcset = thumbs[index].querySelector("img").srcset;
-      sharper.set(index, file.decode().then(() => file.currentSrc));
-      sharper.get(index).catch(() => sharper.delete(index));
-    }
-    return sharper.get(index);
+  // Loads the file that fits the full-screen size and returns its address, ready to show.
+  const load = async (index) => {
+    const file = new Image();
+    file.sizes = "90vw";
+    file.srcset = thumbs[index].querySelector("img").srcset;
+    await file.decode();
+    return file.currentSrc;
   };
 
-  // Shows the thumbnail's file at once, so the photo is never blank, and swaps in the sharper one.
-  const showPhoto = async (index) => {
-    const thumbnail = thumbs[index].querySelector("img");
-    image.src = thumbnail.currentSrc || thumbnail.src;
+  const sharpen = async (index) => {
     try {
       const file = await load(index);
       if (index !== current || !dialog.open) return;
       image.src = file;
-      await Promise.all([load(at(index + 1)), load(at(index - 1))]);
+      await load(at(index + 1));
     } catch {
-      return;
+      // The thumbnail's file stays.
     }
+  };
+
+  // The thumbnail's file is already here, so the photo shows at once, and the sharper one replaces it.
+  const showPhoto = (index) => {
+    const thumbnail = thumbs[index].querySelector("img");
+    // Not loaded yet: show no photo rather than the last one under this caption.
+    if (!thumbnail.complete || !thumbnail.naturalWidth) image.removeAttribute("src");
+    image.src = thumbnail.currentSrc || thumbnail.src;
+    sharpen(index);
   };
 
   const show = (index, pointer = false) => {
@@ -69,6 +71,10 @@ if (dialog && thumbs.length && typeof dialog.showModal === "function") {
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft") show(current - 1);
     if (event.key === "ArrowRight") show(current + 1);
+  });
+
+  window.addEventListener("resize", () => {
+    if (dialog.open) sharpen(current);
   });
 
   dialog.addEventListener("close", () => thumbs[current].focus());
