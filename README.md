@@ -12,32 +12,32 @@ Everything is set in Cormorant Garamond, with real small caps, old-style figures
 
 ## Stack
 
-- Plain HTML, CSS, and JavaScript. No framework, no bundler.
-- A few small Node scripts that keep the pages consistent and check them before anything deploys.
+- [Astro](https://astro.build), with static output: every page is plain HTML. Plain CSS, and two small scripts.
+- A few small Node scripts that update the project list, the photos, and the Lighthouse scores, and tests that check the built pages.
 - Cloudflare Workers static assets for hosting. Cloudflare builds and deploys from GitHub on every push.
 
-The site ran on Astro until October 2026. I rebuilt it as plain files, the same way I rebuilt [presswork.dev](https://github.com/samfeldstein/presswork-web-co), and then redesigned it as a book. The whole story is in [docs/makeover-report.md](docs/makeover-report.md).
+The site ran on Astro until October 2026. I rebuilt it as plain files, the same way I rebuilt [presswork.dev](https://github.com/samfeldstein/presswork-web-co), and then redesigned it as a book. That story is in [docs/makeover-report.md](docs/makeover-report.md). In December 2026 I moved the book back to Astro, with the same design and the same addresses.
 
 ## How it works
 
 ### Shared parts
 
-The deployed folder is `site/`, and each page is a plain HTML file. Anything that appears on more than one page lives once in `shared/`: the head tags, the running head, the epigraph and colophon, the Lighthouse scores, the copyright line, and the stylesheets. [scripts/sync.mjs](scripts/sync.mjs) writes these into every page between marker comments and inlines each page’s CSS. It also adds a content hash to script links, so scripts can be cached for good, and writes the sitemaps.
+Pages live in `src/pages/`. Anything that appears on more than one page is a component or part of the layout: [Base.astro](src/layouts/Base.astro) holds the head tags, the running head, and the end matter, and `src/components/` holds the chapter opener, a list entry, the gallery, and the epigraph and colophon. Astro builds them into `dist/`, inlines each page’s CSS, gives the scripts hashed names so they can be cached for good, and writes the sitemaps.
 
-Each page starts with a small JSON comment giving its title, description, stylesheets, and the fonts to preload. The shared book styles are in [shared/css/book.css](shared/css/book.css), and a page gets its own stylesheet only when it needs one.
+The shared book styles are in [src/styles/book.css](src/styles/book.css), and a page gets its own stylesheet only when it needs one. The photos, projects, skills, and scores are JSON files in `src/data/`, and the build stops if one of them is missing something a page needs, like a photo’s alt text.
 
 ### Checks
 
-[scripts/check.mjs](scripts/check.mjs) fails the build when the site has drifted or something is broken. It checks that:
+Before anything is pushed, a git hook builds the site and checks the result, and GitHub runs the tests again on every push. Between them they check that:
 
-- the shared parts and sitemaps are up to date;
 - every page has one `<h1>`, one `<main>`, a title and a description, and every image has alt text;
 - internal links and asset paths resolve;
 - every character on every page is covered by the font subset I ship;
 - each page stays under a gzipped size budget;
-- scripts load as modules, and nothing loads from a host that isn’t on an allowlist.
+- scripts load as modules, and nothing loads from a host that isn’t on an allowlist;
+- only projects I’ve approved are on the Code page.
 
-The tests in `test/` plant bugs on purpose to prove the checks catch them.
+The hook and its general checks are shared by all my sites, so they aren’t in this repo. What’s particular to this site is in [test/site.test.mjs](test/site.test.mjs).
 
 ### Projects from GitHub
 
@@ -45,69 +45,72 @@ The Code page lists my public GitHub repositories. [scripts/projects.mjs](script
 
 ### Photo gallery
 
-The Photography page is built from what I export from Lightroom. The exports stay outside this repo, and [scripts/photos.mjs](scripts/photos.mjs) reads each photo’s title, alt text, date, and location with ExifTool, writes WebP copies at several widths into `site/img/photos/`, and rewrites the gallery, newest first. I write alt text once in Lightroom and it carries through to the site, while captions stay private. If a photo is missing a title, alt text, or location, the script stops and lists it.
+The Photography page is built from what I export from Lightroom. The exports stay outside this repo, and [scripts/photos.mjs](scripts/photos.mjs) reads each photo’s title, alt text, date, and location with ExifTool, writes WebP copies at several widths into `public/img/photos/`, and lists them, newest first, in `src/data/photos.json`. I write alt text once in Lightroom and it carries through to the site, while captions stay private. If a photo is missing a title, alt text, or location, the script stops and lists it.
 
 The gallery is a justified mosaic: each row fills the width at one height, and every photo keeps its own shape. Hovering or focusing a photo shows its title, location, and date. Clicking opens it full screen in a `<dialog>`, with arrow keys to move through photos and Escape to close. Without JavaScript, each photo is still a plain link to the full image.
 
 ### Quote generator
 
-The epigraph shows a random quote from my collection of lines from books, comics, films, poems, and songs. [quote.js](site/js/quote.js) picks one in the browser and builds the attribution from whichever fields the quote has. Titles of short works like poems and songs get quotation marks instead of italics.
+The epigraph shows a random quote from my collection of lines from books, comics, films, poems, and songs. [quote.js](src/scripts/quote.js) picks one in the browser and builds the attribution from whichever fields the quote has. Titles of short works like poems and songs get quotation marks instead of italics.
 
 ### Lighthouse scores
 
-The colophon shows the site’s own Lighthouse scores. I run Lighthouse (mobile) and pass the numbers to [scripts/lighthouse.mjs](scripts/lighthouse.mjs), which writes them into `shared/lighthouse.html`. Without numbers, it calls the PageSpeed Insights API instead.
+The colophon shows the site’s own Lighthouse scores. I run Lighthouse (mobile) and pass the numbers to [scripts/lighthouse.mjs](scripts/lighthouse.mjs), which writes them into `src/data/lighthouse.json`. Without numbers, it calls the PageSpeed Insights API instead.
 
 ### Hosting
 
-- **Build.** Cloudflare runs `npm run build`: sync in check mode, then `scripts/check.mjs`. A page that has drifted never deploys.
+- **Build.** Cloudflare runs `npm run build` on every push and deploys the `dist/` folder. A build that fails never deploys.
 - **Prefetch.** Speculation Rules prefetch internal links in Chromium, and a small script adds `<link rel="prefetch">` elsewhere. Cross-document view transitions smooth out page changes.
-- **Caching.** [site/_headers](site/_headers) caches fonts and scripts for good, and images for a shorter time.
-- **Old URLs.** [site/_redirects](site/_redirects) keeps links to earlier versions of the site working.
+- **Caching.** [public/_headers](public/_headers) caches fonts and scripts for good, and images for a shorter time.
+- **Old URLs.** [public/_redirects](public/_redirects) keeps links to earlier versions of the site working.
 
 ## Project structure
 
 ```text
-├── scripts/            sync.mjs (writes shared parts into pages, inlines CSS, writes sitemaps),
-│                       check.mjs (fails on drift, broken links, uncovered characters, size),
-│                       projects.mjs + projects.json (the Code page's project list and approved names),
-│                       photos.mjs (builds the gallery from my Lightroom exports), lighthouse.mjs (writes the scores)
-├── test/               Tests for the scripts and checks
-├── shared/             Head, running head, end matter, scores, copyright, facts.json, css/
-├── docs/               Plan, report, ISSUES.md, ROADMAP.md, backup script
+├── src/
+│   ├── pages/          index, code, photos, published-writing, 404, robots.txt
+│   ├── layouts/        Base.astro, the frame of every page
+│   ├── components/     Chapter opener, list entry, gallery, end matter
+│   ├── data/           Photos, projects, skills, scores, name and emails (JSON)
+│   ├── lib/            Dates, image sizes, and the checks on the data
+│   ├── scripts/        quote.js, gallery.js
+│   └── styles/         base.css, book.css, and one file per page that needs it
+├── public/             Copied as is: photos, fonts, icons, _headers, _redirects
+├── scripts/            projects.mjs + projects.json (the Code page's project list and approved names),
+│                       photos.mjs (builds the gallery from my Lightroom exports),
+│                       lighthouse.mjs (writes the scores), screenshots.mjs (project pictures)
+├── test/               Tests for the scripts and the built pages
+├── docs/               History: plan, report, old issues; backup script
 ├── _archive/           Pages taken off the site but kept (résumés)
-└── site/               Deployed as is
-    ├── index.html, published-writing/, photos/, code/, 404.html
-    ├── js/             quote.js, gallery.js
-    ├── img/photos/     Gallery WebPs
-    ├── static/         Fonts, images, résumé PDFs
-    └── _headers, _redirects, robots.txt, sitemaps
+├── astro.config.mjs
+└── site.config.json    Address, time zone, and settings for the checks
 ```
 
 ## Running it locally
 
 ```bash
 npm install
-npx wrangler dev
+npm run dev
 ```
 
-Pages use root-relative paths, so they need a server, not `file://`.
+`npm run preview` builds the site and serves it the way Cloudflare does, with its redirects and headers.
 
 Before committing:
 
 ```bash
-node scripts/sync.mjs && node scripts/check.mjs && node --test test/*.test.mjs
+npm run build && npm test
 ```
 
 After exporting from Lightroom:
 
 ```bash
-node scripts/photos.mjs
+npm run photos
 ```
 
 To refresh the project list, and see any new repositories waiting for a name:
 
 ```bash
-node scripts/projects.mjs
+npm run projects
 ```
 
 ## Reuse

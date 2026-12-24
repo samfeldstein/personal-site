@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
-  screenshots.mjs: makes the 1280x720 and 640x360 WebP screenshots in site/img/projects/.
+  screenshots.mjs: makes the 1280x720 and 640x360 WebP screenshots in public/img/projects/.
 
     node scripts/screenshots.mjs            (all)
     node scripts/screenshots.mjs presswork   (only names containing the text)
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(root, "site/img/projects");
+const OUT = join(root, "public/img/projects");
 const SITES = {
   "little-peaks-pediatric-therapy": "https://littlepeakspediatrictherapy.com/",
   "postoley-dance-ensemble": "https://postoley.org/",
