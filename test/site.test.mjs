@@ -6,6 +6,7 @@
 */
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -219,5 +220,32 @@ test("the redirects stay under Cloudflare's limits, lead to real files, and hide
   for (const [from] of rules) {
     const pattern = new RegExp(`^${from.split(/(\*|:[A-Za-z]\w*)/).map((part, i) => (i % 2 ? (part === "*" ? ".*" : "[^/]+") : part.replace(/[.\\+?^${}()|[\]]/g, "\\$&"))).join("")}$`);
     none(addresses.filter((address) => pattern.test(address)).map((address) => `${from} hides ${address}`));
+  }
+});
+
+test("the Content-Security-Policy is the one we chose, and allows each inline script and style by its hash", () => {
+  const headers = readFileSync(inDist("_headers"), "utf8");
+  assert.equal(headers.match(/Content-Security-Policy/gi)?.length, 1, "dist/_headers should have one Content-Security-Policy; scripts/csp.mjs writes it in the build");
+  const policy = headers.match(/^\/\*\n {2}Content-Security-Policy: (.+)$/m)?.[1];
+  assert.ok(policy, "the Content-Security-Policy isn't under /*, so it doesn't cover every page");
+  assert.deepEqual(policy.replace(/ 'sha256-[^']+'/g, "").split("; "), [
+    "default-src 'self'",
+    "script-src 'self' https://static.cloudflareinsights.com",
+    "style-src 'self' 'unsafe-inline'",
+    "style-src-elem 'self'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self' https://cloudflareinsights.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ]);
+  const directive = (name) => policy.split("; ").find((part) => part.startsWith(`${name} `));
+  const allowed = { script: directive("script-src"), style: directive("style-src-elem") };
+  for (const p of pages) {
+    const inline = [...p.html.matchAll(/<(script|style)([^>]*)>([^]*?)<\/\1>/g)].filter(([, , attrs, text]) => text && !attrs.includes("ld+json"));
+    assert.ok(inline.length >= 3, `${p.path}: found only ${inline.length} inline scripts and styles`);
+    none(inline.filter(([, tag, , text]) => !allowed[tag].includes(`'sha256-${createHash("sha256").update(text).digest("base64")}'`)).map(([, tag, , text]) => `${p.path}: the policy has no hash for the ${tag} that starts ${text.trim().slice(0, 60)}`));
   }
 });
