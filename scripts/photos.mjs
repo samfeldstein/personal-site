@@ -14,13 +14,13 @@
   (Sublocation, City, State, Country) with ExifTool. The caption
   (Description) is private and never read. If any photo lacks a title, Alt
   Text or location, it lists them and stops before changing anything.
-  Otherwise it writes WebP copies at the widths below into
+  Otherwise it writes AVIF copies at the widths below into
   public/img/photos/ (only the ones that don't exist yet; sharp writes no
   metadata), lists the photos newest first in src/data/photos.json, which the
   Photos page reads, and deletes copies of photos that are gone.
 
-  A changed photo that keeps its file name keeps its old WebPs; delete
-  public/img/photos/<name>-*.webp first to regenerate them.
+  A changed photo that keeps its file name keeps its old copies; delete
+  public/img/photos/<name>-*.avif first to regenerate them.
 */
 import { readdirSync, writeFileSync, existsSync, unlinkSync, mkdirSync, statSync } from "node:fs";
 import { join, parse, dirname, resolve } from "node:path";
@@ -91,10 +91,10 @@ for (const p of photos) {
   p.widths = WIDTHS.filter((w) => w <= p.width);
   if (p.widths.length < WIDTHS.length && !p.widths.includes(p.width)) p.widths.push(p.width);
   for (const w of p.widths) {
-    const out = join(OUT, `${p.name}-${w}.webp`);
+    const out = join(OUT, `${p.name}-${w}.avif`);
     if (existsSync(out)) continue;
-    await sharp(p.path).rotate().resize({ width: w }).webp().toFile(out);
-    console.log(`wrote img/photos/${p.name}-${w}.webp`);
+    await sharp(p.path).rotate().resize({ width: w }).avif({ quality: 60, chromaSubsampling: "4:2:0" }).toFile(out);
+    console.log(`wrote img/photos/${p.name}-${w}.avif`);
   }
 }
 
@@ -109,9 +109,9 @@ photos.sort((a, b) => {
 const list = photos.map((p) => ({ name: p.name, title: p.shown, place: p.place, month: p.month, alt: p.alt, width: p.width, height: p.height, widths: p.widths }));
 writeFileSync(LIST, `[\n${list.map((p) => `  ${JSON.stringify(p)}`).join(",\n")}\n]\n`);
 
-const keep = new Set(photos.flatMap((p) => p.widths.map((w) => `${p.name}-${w}.webp`)));
+const keep = new Set(photos.flatMap((p) => p.widths.map((w) => `${p.name}-${w}.avif`)));
 for (const f of readdirSync(OUT)) {
-  if (f.endsWith(".webp") && !keep.has(f)) {
+  if (/\.(avif|webp)$/.test(f) && !keep.has(f)) {
     unlinkSync(join(OUT, f));
     console.log(`deleted img/photos/${f}`);
   }

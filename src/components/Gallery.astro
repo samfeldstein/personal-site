@@ -3,7 +3,7 @@ import { photos } from "../lib/data.js";
 import { ratioOf, sizes } from "../lib/gallery.js";
 
 const items = photos.map((photo, i) => {
-  const url = (width) => `/img/photos/${photo.name}-${width}.webp`;
+  const url = (width) => `/img/photos/${photo.name}-${width}.avif`;
   const ratio = ratioOf(photo);
   return {
     ...photo,

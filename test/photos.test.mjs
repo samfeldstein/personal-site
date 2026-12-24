@@ -51,12 +51,13 @@ test("a good export writes the images and the list, newest first, and deletes wh
     "newer.jpg": TAGS,
   });
   assert.equal(status, 0, stderr);
-  assert.deepEqual(images, ["newer-256.webp", "newer-480.webp", "newer-600.webp", "older-256.webp", "older-480.webp", "older-600.webp"]);
+  assert.deepEqual(images, ["newer-256.avif", "newer-480.avif", "newer-600.avif", "older-256.avif", "older-480.avif", "older-600.avif"]);
   const photos = JSON.parse(list);
   assert.deepEqual(photos.map((p) => [p.name, p.month]), [["newer", "Mar 2025"], ["older", "Dec 2024"]]);
   assert.deepEqual(photos[0], { name: "newer", title: "Barksdale’s", place: "Denver, CO", month: "Mar 2025", alt: "A bar.", width: 600, height: 400, widths: [256, 480, 600] });
   assert.equal(list.trim().split("\n").length, 4, "one photo per line");
-  const { exif, xmp } = await sharp(at("img", "newer-256.webp")).metadata();
+  const { exif, xmp, format, compression } = await sharp(at("img", "newer-256.avif")).metadata();
+  assert.deepEqual([format, compression], ["heif", "av1"]);
   assert.ok(!exif && !xmp, "the image carries metadata");
 });
 
