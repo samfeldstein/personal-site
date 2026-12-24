@@ -30,7 +30,7 @@ if (dialog && thumbs.length && typeof dialog.showModal === "function") {
     }
   };
 
-  // The thumbnail's file is already here, so the photo shows at once, and the sharper one replaces it.
+  // The thumbnail's file has usually loaded, so the photo shows at once, and the sharper one replaces it.
   const showPhoto = (index) => {
     const thumbnail = thumbs[index].querySelector("img");
     // Not loaded yet: show no photo rather than the last one under this caption.
