@@ -40,7 +40,8 @@
   If GitHub can't be reached or no approved repositories remain, it prints a
   warning and exits 0 with nothing changed. Characters outside the site's font
   subset (emoji, for example) are dropped from descriptions. This script uses
-  no npm packages, because the monthly GitHub Action runs it before npm ci.
+  no npm packages, because the monthly GitHub Action runs it without any in the
+  job that can write to the repository.
 */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
