@@ -1,6 +1,6 @@
 /*
-  gallery-meta.mjs: the dependency-free part of photos.mjs, so tests can run
-  without sharp or ExifTool. It turns a photo's ExifTool tags into what the
+  gallery-meta.mjs: the part of photos.mjs that needs no npm package, so tests
+  can run it without reading a photo. It turns a photo's ExifTool tags into what the
   gallery shows, and lists what's missing.
 
   Public: Title, Alt Text (XMP-iptcCore:AltTextAccessibility) and location
@@ -25,6 +25,19 @@ export const place = (tags) => {
 export const shownTitle = (title) => String(title ?? "").trim().replace(/\s+\d+$/, "").replace(/'/g, "’");
 
 export const photoDate = (tags) => tags.CreateDate || tags.DateTimeOriginal || null;
+
+/**
+ * When a photo was taken, for sorting, in milliseconds. Most exports leave the
+ * time zone out. Those dates are read in Central time, which gives the order
+ * the gallery already had, whatever zone the computer is in. A date with no
+ * time sorts as the middle of its day.
+ */
+export const CAMERA_ZONE = "America/Chicago";
+export const takenAt = (date) => {
+  if (!date?.year) return null;
+  if (!date.toDateTime) return Date.UTC(date.year, (date.month || 1) - 1, date.day || 1, 18);
+  return (date.hasZone ? date.toDateTime() : date.toDateTime(CAMERA_ZONE)).toMillis();
+};
 
 export const altText = (tags) => String(tags.AltTextAccessibility ?? "").trim();
 

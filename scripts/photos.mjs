@@ -27,7 +27,7 @@ import { join, parse, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { ExifTool } from "exiftool-vendored";
-import { MONTHS, altText, defaultPhotosDir, missingMeta, photoDate, place, shownTitle } from "./gallery-meta.mjs";
+import { MONTHS, altText, defaultPhotosDir, missingMeta, photoDate, place, shownTitle, takenAt } from "./gallery-meta.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -67,7 +67,7 @@ try {
       title: String(tags.Title ?? "").trim(),
       shown: shownTitle(tags.Title),
       month: date?.year ? `${MONTHS[date.month - 1]} ${date.year}` : "",
-      date: date || "Unknown date",
+      taken: takenAt(date),
       alt: altText(tags),
       place: place(tags),
     };
@@ -98,12 +98,8 @@ for (const p of photos) {
   }
 }
 
-photos.sort((a, b) => {
-  if (a.date === "Unknown date" && b.date === "Unknown date") return 0;
-  if (a.date === "Unknown date") return 1;
-  if (b.date === "Unknown date") return -1;
-  return new Date(b.date) - new Date(a.date);
-});
+// Newest first; photos with no date go last.
+photos.sort((a, b) => (b.taken ?? -Infinity) - (a.taken ?? -Infinity) || 0);
 
 // The list is written before anything is deleted, so it never names a missing file.
 const list = photos.map((p) => ({ name: p.name, title: p.shown, place: p.place, month: p.month, alt: p.alt, width: p.width, height: p.height, widths: p.widths }));

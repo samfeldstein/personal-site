@@ -319,6 +319,8 @@ a[href^="mailto:"]:not(.toc a)::after,
   height: 0.55em;
   margin-left: 0.25em;
   background: currentColor;
+  /* Printing leaves backgrounds out, and the mask cuts the envelope from one. */
+  print-color-adjust: exact;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1 1h14v10H1zM1 1.5l7 5.5 7-5.5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
   opacity: 0.65;
 }
