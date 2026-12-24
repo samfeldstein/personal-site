@@ -19,7 +19,7 @@ const inDist = (path) => join(dist, path);
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "©" };
 const decode = (text) =>
-  text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (all, ref) => {
+  text.replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi, (all, ref) => {
     if (ref[0] !== "#") {
       assert.ok(ref in ENTITIES, `${all} isn't in ENTITIES in test/site.test.mjs; add it, or type the character itself`);
       return ENTITIES[ref];
