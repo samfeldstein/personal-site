@@ -17,10 +17,13 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = process.env.SITE_DIST ?? join(root, "dist");
 const inDist = (path) => join(dist, path);
 
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "©" };
 const decode = (text) =>
   text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (all, ref) => {
-    if (ref[0] !== "#") return ENTITIES[ref] ?? all;
+    if (ref[0] !== "#") {
+      assert.ok(ref in ENTITIES, `${all} isn't in ENTITIES in test/site.test.mjs; add it, or type the character itself`);
+      return ENTITIES[ref];
+    }
     return String.fromCodePoint(/^#x/i.test(ref) ? parseInt(ref.slice(2), 16) : Number(ref.slice(1)));
   });
 
@@ -73,13 +76,14 @@ test("the five pages are there, and only the 404 page is kept out of search", ()
   assert.deepEqual(noindex.map((p) => p.path), ["/404.html"]);
 });
 
-test("each page has one main for the skip link, no repeated ids, and alt text on every image", () => {
+test("each page has one main for the skip link, no repeated ids, no link inside a link, and alt text on every image", () => {
   none(
     pages.flatMap((p) => {
       const mains = p.tags.filter((t) => t.name === "main");
       return [
         ...(mains.length === 1 && mains[0].attrs.id === "main-content" ? [] : [`${p.path} needs exactly one <main id="main-content">`]),
         ...p.ids.filter((id, i) => p.ids.indexOf(id) !== i).map((id) => `${p.path} repeats the id ${id}`),
+        ...(p.markup.match(/<a\s(?:(?!<\/a>)[\s\S])*?<a\s[^>]*>/g) ?? []).map((link) => `${p.path} has a link inside a link: ${link.slice(-80)}`),
         ...p.tags.filter((t) => t.name === "img" && t.attrs.alt === undefined).map((t) => `${p.path} has no alt on ${t.attrs.src}`),
       ];
     }),
@@ -129,6 +133,17 @@ test("every email address on the site is an approved one", () => {
 test("pages carry no HTML comments, and their JSON is valid", () => {
   none(pages.filter((p) => p.markup.includes("<!--")).map((p) => p.path));
   for (const p of pages) for (const [, json] of p.html.matchAll(/<script\b[^>]*type="(?:application\/ld\+json|speculationrules)"[^>]*>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => JSON.parse(json), p.path);
+});
+
+test("the stylesheets close every brace, which the build doesn't check", () => {
+  const dir = join(root, "src/styles");
+  const count = (css, brace) => css.split(brace).length - 1;
+  none(
+    readdirSync(dir).filter((name) => {
+      const css = readFileSync(join(dir, name), "utf8").replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'/g, "");
+      return count(css, "{") !== count(css, "}");
+    }),
+  );
 });
 
 test("each page's CSS runs base, then book, then its own", () => {

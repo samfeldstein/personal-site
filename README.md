@@ -41,7 +41,7 @@ The hook and its general checks are shared by all my sites, so they aren’t in 
 
 ### Projects from GitHub
 
-The Code page lists my public GitHub repositories. [scripts/projects.mjs](scripts/projects.mjs) fetches them when I run it on my computer and writes the list, newest first; I commit the result, and Cloudflare never runs it. Before a new repository appears, I approve its display name in [projects.json](scripts/projects.json). Until then, the script reports it with a suggested name, and the page goes on without it. A project older than its repository gets its real start month in `scripts/projects.json`. The script also flags any language that makes up a fifth or more of a repository but is missing from the skills line and adds it, asking me first. I put it in order by hand. If GitHub can’t be reached, the list stays as it was.
+The Code page lists my public GitHub repositories, plus a few client sites. [scripts/projects.mjs](scripts/projects.mjs) fetches the repositories and writes the list, newest first. I run it on my computer and commit the result, and once a month a GitHub Action runs it and opens a pull request. Cloudflare never runs it. Before a new repository appears, I approve its display name in [projects.json](scripts/projects.json). Until then, the script reports it with a suggested name, and the page goes on without it. A project older than its repository gets its real start month in `scripts/projects.json`. The script also flags any language that makes up a fifth or more of a repository but is missing from the skills line and adds it, asking me first when I run it myself. I put it in order by hand. If GitHub can’t be reached, the list stays as it was.
 
 ### Photo gallery
 
@@ -80,7 +80,7 @@ The colophon shows the site’s own Lighthouse scores. I run Lighthouse (mobile)
 │                       photos.mjs (builds the gallery from my Lightroom exports),
 │                       lighthouse.mjs (writes the scores), screenshots.mjs (project pictures)
 ├── test/               Tests for the scripts and the built pages
-├── docs/               History: plan, report, old issues; backup script
+├── docs/               History (plan, report, old issues) and the backup script
 ├── _archive/           Pages taken off the site but kept (résumés)
 ├── astro.config.mjs
 └── site.config.json    Address, time zone, and settings for the checks

@@ -47,8 +47,8 @@ async function fromPageSpeed() {
 }
 
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 4 || args.some((a) => !/^\d{1,3}$/.test(a)))) {
-  console.error("lighthouse: give all four scores, e.g. node scripts/lighthouse.mjs 97 100 100 100");
+if (args.length && (args.length !== 4 || args.some((a) => !/^\d{1,3}$/.test(a) || Number(a) > 100))) {
+  console.error("lighthouse: give all four scores, 0 to 100, e.g. node scripts/lighthouse.mjs 97 100 100 100");
   process.exit(1);
 }
 const scores = args.length ? args : await fromPageSpeed();

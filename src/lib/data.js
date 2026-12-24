@@ -1,5 +1,6 @@
-// The pages read their data through this file, so a missing title, location,
-// alt text or date fails the build (on Cloudflare too) instead of going live.
+// The pages read their data through this file, so a photo without a title,
+// location or alt text, or a project without a date or its image's alt text,
+// fails the build (on Cloudflare too) instead of going live.
 import { z } from "astro/zod";
 import photosJson from "../data/photos.json";
 import projectsJson from "../data/project-list.json";
