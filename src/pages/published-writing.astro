@@ -1,0 +1,57 @@
+---
+import Base from "../layouts/Base.astro";
+import Chapter from "../components/Chapter.astro";
+import WorkEntry from "../components/WorkEntry.astro";
+
+const works = [
+  {
+    title: "Made of Memories",
+    url: "https://talestoterrify.com/episodes/619-z-j-garcia-samuel-feldstein/",
+    date: "2023-12",
+    publication: "Tales to Terrify",
+    form: "Short Story",
+  },
+  {
+    title: "Big Bend Reproductive Coalition launches community needs assessment",
+    url: "https://bigbendsentinel.com/2023/08/09/big-bend-reproductive-coalition-launches-community-needs-assessment-with-inaugural-town-hal/",
+    date: "2023-08",
+    publication: "The Big Bend Sentinel",
+    form: "Article",
+  },
+  {
+    title: "Queen of the Thunderbeasts",
+    url: "https://www.dmsguild.com/product/426630/Queen-of-the-Thunderbeasts?affiliate_id=1701028",
+    date: "2023-01",
+    publication: "The Dungeon Masters Guild",
+    form: "RPG",
+  },
+  {
+    title: "The First",
+    url: "https://thecollidescope.com/2022/10/16/the-first/",
+    date: "2022-10",
+    publication: "The Collidescope",
+    form: "Short Story",
+  },
+  {
+    title: "Trans-Pecos Festival of Music + Love doubles as platform for advocacy and outreach",
+    url: "https://bigbendsentinel.com/2022/10/05/trans-pecos-festival-of-music-love-doubles-as-platform-for-advocacy-and-outreach/",
+    date: "2022-10",
+    publication: "The Big Bend Sentinel",
+    form: "Article",
+  },
+];
+---
+
+<Base title="Published Writing" description="My published writing, including short stories, news articles, and roleplaying adventures.">
+  <Chapter number={3} title="Published Writing" />
+  <main id="main-content" class="book-page">
+    <ol class="works" role="list">
+      {
+        works.map((work) => (
+          // On one line: a space before the closing tag would push the external-link arrow away.
+          <WorkEntry url={work.url} title={work.title} date={work.date}><cite>{work.publication}</cite>, <span class="work-type">{work.form}</span></WorkEntry>
+        ))
+      }
+    </ol>
+  </main>
+</Base>

@@ -9,37 +9,38 @@
   scores), writes them as given, e.g. from a Lighthouse run in Chrome DevTools
   (mobile). Without them, runs PageSpeed Insights (mobile) on the live home
   page; a PSI_KEY environment variable is used if set. Either way it writes
-  shared/lighthouse.html; then run sync, commit and deploy. If the request
-  fails, nothing changes.
+  src/data/lighthouse.json; then commit and deploy. If the request fails,
+  nothing changes.
 */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import config from "../site.config.json" with { type: "json" };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
-const PAGE = join(root, "shared/lighthouse.html");
-const facts = JSON.parse(readFileSync(join(root, "shared/facts.json"), "utf8"));
+const FILE = join(root, "src/data/lighthouse.json");
+// PageSpeed Insights' name for each score, and ours.
 const CATEGORIES = [
-  ["performance", "Performance"],
-  ["accessibility", "Accessibility"],
-  ["best-practices", "Best practices"],
-  ["seo", "SEO"],
+  ["performance", "performance"],
+  ["accessibility", "accessibility"],
+  ["best-practices", "bestPractices"],
+  ["seo", "seo"],
 ];
 
 async function fromPageSpeed() {
   const url = new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");
-  url.searchParams.set("url", `${facts.site.url}/`);
+  url.searchParams.set("url", `${config.siteUrl}/`);
   for (const [id] of CATEGORIES) url.searchParams.append("category", id.toUpperCase().replace("-", "_"));
   if (process.env.PSI_KEY) url.searchParams.set("key", process.env.PSI_KEY);
   const response = await fetch(url, { signal: AbortSignal.timeout(90000) });
   if (!response.ok) {
-    console.error(`lighthouse: PageSpeed Insights answered ${response.status}; the page is unchanged`);
+    console.error(`lighthouse: PageSpeed Insights answered ${response.status}; nothing changed`);
     process.exit(1);
   }
   const { lighthouseResult: lh } = await response.json();
   if (CATEGORIES.some(([id]) => typeof lh?.categories?.[id]?.score !== "number")) {
-    console.error("lighthouse: PageSpeed Insights sent no full Lighthouse result; the page is unchanged");
+    console.error("lighthouse: PageSpeed Insights sent no full Lighthouse result; nothing changed");
     process.exit(1);
   }
   return CATEGORIES.map(([id]) => Math.round(lh.categories[id].score * 100));
@@ -52,13 +53,6 @@ if (args.length && (args.length !== 4 || args.some((a) => !/^\d{1,3}$/.test(a)))
 }
 const scores = args.length ? args : await fromPageSpeed();
 
-const panel = `<figure class="pagespeed">
-  <figcaption>Lighthouse scores</figcaption>
-  <dl>
-${CATEGORIES.map(([, label], i) => `    <div><dt>${label}</dt><dd>${scores[i]}</dd></div>`).join("\n")}
-  </dl>
-</figure>
-`;
-
-writeFileSync(PAGE, panel);
-console.log("lighthouse:", Object.fromEntries(CATEGORIES.map(([, label], i) => [label, scores[i]])));
+const result = Object.fromEntries(CATEGORIES.map(([, key], i) => [key, Number(scores[i])]));
+writeFileSync(FILE, JSON.stringify(result, null, 2) + "\n");
+console.log("lighthouse:", result);

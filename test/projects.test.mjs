@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addSkills, applyLinkToRepo, applyStarted, badStarted, undecidedHomepages, displayName, filterRepos, missingSkills, skillsIn, inFont, splitApproved, formatDate, renderEntries, renderEntry, renderSections, sectionOf, replaceBlock, repoLink } from "../scripts/projects.mjs";
+import { addSkills, applyLinkToRepo, applyStarted, badStarted, displayName, filterRepos, inFont, missingSkills, repoLink, sectionOf, splitApproved, toEntry, undecidedHomepages } from "../scripts/projects.mjs";
 
 const script = fileURLToPath(new URL("../scripts/projects.mjs", import.meta.url));
 
@@ -60,151 +60,12 @@ test("repoLink prefers an http(s) homepage and falls back to html_url", () => {
   assert.equal(repoLink(repo({ homepage: "javascript:alert(1)" })), "https://github.com/samfeldstein/thing");
 });
 
-test("formatDate gives the UTC month and year", () => {
-  assert.deepEqual(formatDate("2024-03-15T12:00:00Z"), { datetime: "2024-03", text: "Mar 2024" });
-  assert.deepEqual(formatDate("2023-12-31T23:30:00Z"), { datetime: "2023-12", text: "Dec 2023" });
-  assert.deepEqual(formatDate("2025-01-01T00:00:00Z"), { datetime: "2025-01", text: "Jan 2025" });
-});
-
-test("renderEntry writes the exact markup", () => {
-  assert.equal(
-    renderEntry(repo({ name: "rss-feeds", description: "Feeds." })),
-    '        <li><a href="https://github.com/samfeldstein/thing"><span class="work-line"><cite class="work-title">RSS Feeds</cite><time datetime="2024-03">Mar 2024</time></span><span class="work-source"><i>Feeds</i></span></a></li>',
-  );
-});
-
-test("renderEntry leaves out the description when there is none", () => {
-  for (const description of ["", null, undefined, "   "]) {
-    const out = renderEntry(repo({ description }));
-    assert.doesNotMatch(out, /<i>/);
-    assert.match(out, /<span class="work-source"><span class="work-type">Source code<\/span><\/span><\/a><\/li>$/);
-  }
-});
-
-test("renderEntry calls a project with a homepage a website", () => {
-  assert.match(renderEntry(repo({ homepage: "https://example.com/", description: "" })), /<span class="work-type">Website<\/span>/);
-  assert.doesNotMatch(renderEntry(repo({ homepage: "https://example.com/" })), /work-type/);
-});
-
-test("renderEntry escapes data", () => {
-  const out = renderEntry(repo({ description: `<b>Tom & Jerry's "show"</b> $& $1`, homepage: 'https://example.com/?a=1&b="2"' }));
-  assert.match(out, /<i>&lt;b&gt;Tom &amp; Jerry’s &quot;show&quot;&lt;\/b&gt; \$&amp; \$1<\/i>/);
-  assert.match(out, /href="https:\/\/example\.com\/\?a=1&amp;b=&quot;2&quot;"/);
-});
-
-test("replaceBlock replaces only the inside of the markers, even with $ in the data", () => {
-  const html = "<ul>\n      <!-- projects -->\n        <li>old</li>\n      <!-- /projects -->\n</ul>\n<p>after</p>\n";
-  const entries = renderEntries([repo({ description: "Costs $& and $1 and $$." })]);
-  const out = replaceBlock(html, entries);
-  assert.equal(out, `<ul>\n      <!-- projects -->\n${entries}\n      <!-- /projects -->\n</ul>\n<p>after</p>\n`);
-  assert.match(out, /Costs \$&amp; and \$1 and \$\$</);
-  assert.doesNotMatch(out, /old/);
-});
-
-test("replaceBlock throws when the markers are missing", () => {
-  assert.throws(() => replaceBlock("<ul></ul>", ""), /markers/);
-});
-
 function tempDir() {
   return mkdtempSync(join(tmpdir(), "projects-"));
 }
 
-const page = "<!doctype html>\n<ol>\n      <!-- projects -->\n      <!-- /projects -->\n</ol>\n";
-
-test("--file run writes the list into the page", () => {
-  const dir = tempDir();
-  try {
-    writeFileSync(join(dir, "index.html"), page);
-    writeFileSync(
-      join(dir, "repos.json"),
-      JSON.stringify([
-        repo({ name: "first-website", created_at: "2019-05-02T00:00:00Z", description: "" }),
-        repo({ name: "rss-feeds", created_at: "2024-08-10T00:00:00Z", homepage: "https://rss.example/" }),
-        repo({ name: "samfeldstein" }),
-        repo({ name: "fork", fork: true }),
-      ]),
-    );
-    writeFileSync(join(dir, "names.json"), JSON.stringify({ names: { "first-website": "First Website", "rss-feeds": "RSS Feeds" }, sections: { "first-website": "professional", "rss-feeds": "personal" } }));
-    const out = execFileSync("node", [script, "--file", join(dir, "repos.json"), "--page", join(dir, "index.html"), "--names", join(dir, "names.json")], { encoding: "utf8" });
-    assert.equal(out.trim(), "projects: 2 repositories on the page");
-    const html = readFileSync(join(dir, "index.html"), "utf8");
-    assert.equal(
-      html,
-      "<!doctype html>\n<ol>\n      <!-- projects -->\n" +
-        '    <section class="projects projects-grid" aria-labelledby="professional-works">\n      <h2 id="professional-works">Professional Projects</h2>\n      <ol class="works" role="list">\n' +
-        '        <li><a href="https://github.com/samfeldstein/thing"><span class="work-line"><cite class="work-title">First Website</cite><time datetime="2019-05">May 2019</time></span><span class="work-source"><span class="work-type">Source code</span></span></a></li>\n' +
-        '      </ol>\n    </section>\n' +
-        '    <section class="projects" aria-labelledby="personal-works">\n      <h2 id="personal-works">Personal Projects</h2>\n      <ol class="works" role="list">\n' +
-        '        <li><a href="https://rss.example/"><span class="work-line"><cite class="work-title">RSS Feeds</cite><time datetime="2024-08">Aug 2024</time></span><span class="work-source"><i>A thing</i></span></a></li>\n' +
-        '      </ol>\n    </section>\n' +
-        "      <!-- /projects -->\n</ol>\n",
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("--file run with bad JSON or no repositories warns, exits 0 and leaves the page alone", () => {
-  const dir = tempDir();
-  try {
-    writeFileSync(join(dir, "index.html"), page);
-    writeFileSync(join(dir, "bad.json"), "{not json");
-    writeFileSync(join(dir, "none.json"), JSON.stringify([repo({ fork: true })]));
-    for (const file of ["bad.json", "none.json"]) {
-      const out = execFileSync("node", [script, "--file", join(dir, file), "--page", join(dir, "index.html")], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-      assert.equal(out, "");
-      assert.equal(readFileSync(join(dir, "index.html"), "utf8"), page);
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("a page without markers exits 1", () => {
-  const dir = tempDir();
-  try {
-    writeFileSync(join(dir, "index.html"), "<ol></ol>\n");
-    writeFileSync(join(dir, "repos.json"), JSON.stringify([repo({})]));
-    assert.throws(
-      () => execFileSync("node", [script, "--file", join(dir, "repos.json"), "--page", join(dir, "index.html")], { stdio: "pipe" }),
-      (err) => err.status === 1 && /markers/.test(err.stderr.toString()),
-    );
-    assert.equal(readFileSync(join(dir, "index.html"), "utf8"), "<ol></ol>\n");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test("descriptions drop characters outside the font subset", () => {
   assert.equal(inFont("Fast 🚀 site — “quoted” → done"), "Fast site — “quoted” done");
-});
-
-test("only approved repositories are shown, under their approved names", () => {
-  const repos = [repo({ name: "notebook-astro" }), repo({ name: "new-thing" })];
-  const { shown, waiting } = splitApproved(repos, { "notebook-astro": "Digital Notebook" });
-  assert.deepEqual(shown.map((r) => r.name), ["notebook-astro"]);
-  assert.deepEqual(waiting.map((r) => r.name), ["new-thing"]);
-  assert.match(renderEntries(shown, { "notebook-astro": "Digital Notebook" }), /<cite class="work-title">Digital Notebook<\/cite>/);
-});
-
-test("an unapproved repository stays off the page and is reported; --approve adds it", () => {
-  const dir = tempDir();
-  try {
-    writeFileSync(join(dir, "index.html"), page);
-    writeFileSync(join(dir, "names.json"), JSON.stringify({ names: { "rss-feeds": "RSS Feeds" } }));
-    writeFileSync(join(dir, "repos.json"), JSON.stringify([repo({ name: "rss-feeds" }), repo({ name: "new-thing", created_at: "2025-01-01T00:00:00Z" })]));
-    const run = (...extra) => execFileSync("node", [script, "--file", join(dir, "repos.json"), "--page", join(dir, "index.html"), "--names", join(dir, "names.json"), ...extra], { encoding: "utf8" });
-    const first = run();
-    assert.match(first, /waiting for your approval/);
-    assert.match(first, /new-thing → "New Thing"/);
-    assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /New Thing/);
-    const second = run("--approve");
-    assert.match(second, /approved new-thing as "New Thing"/);
-    assert.match(readFileSync(join(dir, "index.html"), "utf8"), /New Thing/);
-    assert.deepEqual(JSON.parse(readFileSync(join(dir, "names.json"), "utf8")).names, { "rss-feeds": "RSS Feeds", "new-thing": "New Thing" });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });
 
 test("applyStarted replaces the creation date with a YYYY-MM override", () => {
@@ -216,11 +77,6 @@ test("applyStarted replaces the creation date with a YYYY-MM override", () => {
   assert.equal(kept.created_at, "2024-03-15T12:00:00Z");
   assert.equal(bad.created_at, "2024-03-15T12:00:00Z");
   assert.deepEqual(filterRepos([moved, kept]).map((r) => r.name), ["new", "old"]);
-});
-
-test("skillsIn reads the skills line", () => {
-  assert.deepEqual(skillsIn('<section class="skills" aria-labelledby="skills">\n<h2>Skills</h2>\n<p>HTML, CSS, Claude</p>'), ["HTML", "CSS", "Claude"]);
-  assert.deepEqual(skillsIn("<p>HTML</p>"), []);
 });
 
 test("missingSkills reports main languages missing from the skills, minus notSkills", () => {
@@ -236,13 +92,6 @@ test("missingSkills reports main languages missing from the skills, minus notSki
   assert.deepEqual(missingSkills({ a: { Shell: 1 }, b: { Shell: 1 } }, []), [{ skill: "Bash", repos: ["a", "b"] }]);
 });
 
-test("addSkills adds before a closing Claude, or at the end", () => {
-  const page = (line) => `<section class="skills" aria-labelledby="skills">\n<h2>Skills</h2>\n<p>${line}</p>\n</section>`;
-  assert.equal(addSkills(page("HTML, CSS, Claude"), ["Python", "Vue"]), page("HTML, CSS, Python, Vue, Claude"));
-  assert.equal(addSkills(page("HTML, CSS"), ["Python"]), page("HTML, CSS, Python"));
-  assert.equal(addSkills(page("HTML"), []), page("HTML"));
-});
-
 test("applyLinkToRepo drops the homepage of listed repositories only", () => {
   const out = applyLinkToRepo([repo({ name: "a", homepage: "https://a.example/" }), repo({ name: "b", homepage: "https://b.example/" })], ["a"]);
   assert.equal(repoLink(out[0]), "https://github.com/samfeldstein/thing");
@@ -254,61 +103,137 @@ test("undecidedHomepages finds homepages in neither sites nor linkToRepo", () =>
   assert.deepEqual(undecidedHomepages(repos, { sites: ["a"], linkToRepo: ["b"] }).map((r) => r.name), ["c"]);
 });
 
-test("renderEntry puts the image first in the link, only when one is given", () => {
-  const out = renderEntry(repo({ name: "x" }), "X", { image: "x.webp", alt: 'A "shot"' });
-  assert.match(out, /<a href="[^"]+"><img class="work-image" src="\/img\/projects\/x\.webp" srcset="\/img\/projects\/x-640\.webp 640w, \/img\/projects\/x\.webp 1280w" sizes="[^"]+" width="1280" height="720" loading="lazy" alt="A &quot;shot&quot;"><span class="work-line">/);
-  assert.doesNotMatch(renderEntry(repo({}), "X", {}), /<img/);
-  assert.doesNotMatch(renderEntry(repo({}), "X", { image: "", alt: "a" }), /<img/);
-  assert.doesNotMatch(renderEntry(repo({})), /<img/);
-});
-
-test("renderSections writes Professional then Personal, skips an empty one, and defaults to Personal", () => {
-  const repos = [repo({ name: "a" }), repo({ name: "b" }), repo({ name: "c" })];
-  const out = renderSections(repos, {}, { a: "personal", b: "professional" });
-  assert.ok(out.indexOf('id="professional-works">Professional') < out.indexOf('id="personal-works">Personal'));
-  assert.match(out, /<h2 id="professional-works">Professional Projects<\/h2>\n      <ol class="works" role="list">\n.*<cite class="work-title">B<\/cite>.*\n      <\/ol>/);
-  assert.match(out, /<h2 id="personal-works">Personal Projects<\/h2>\n      <ol class="works" role="list">\n.*">A<\/cite>.*\n.*">C<\/cite>/);
-  assert.doesNotMatch(renderSections([repo({ name: "a" })], {}, { a: "professional" }), /Personal Projects/);
-  assert.match(out, /<section class="projects projects-grid" aria-labelledby="professional-works">/);
-  assert.match(out, /<section class="projects" aria-labelledby="personal-works">/);
-  assert.equal(sectionOf("zzz", {}), "personal");
-  assert.equal(sectionOf("a", { a: "bogus" }), "personal");
-});
-
-test("--file run sorts within sections, adds images from images and others, warns on a missing section", () => {
-  const dir = tempDir();
-  try {
-    writeFileSync(join(dir, "index.html"), page);
-    writeFileSync(
-      join(dir, "repos.json"),
-      JSON.stringify([repo({ name: "old", created_at: "2020-01-01T00:00:00Z" }), repo({ name: "new", created_at: "2024-01-01T00:00:00Z" }), repo({ name: "nosection", created_at: "2022-01-01T00:00:00Z" })]),
-    );
-    writeFileSync(
-      join(dir, "names.json"),
-      JSON.stringify({
-        names: { old: "Old", new: "New", nosection: "No Section" },
-        sections: { old: "professional", new: "professional" },
-        images: { new: { image: "new.webp", alt: "New site" } },
-        others: [{ name: "Other", url: "https://other.example/", started: "2023-01", section: "professional", image: "other.webp", alt: "Other site", description: "Other." }],
-      }),
-    );
-    const result = execFileSync("node", [script, "--file", join(dir, "repos.json"), "--page", join(dir, "index.html"), "--names", join(dir, "names.json")], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    assert.match(result, /3 repositories on the page/);
-    const html = readFileSync(join(dir, "index.html"), "utf8");
-    const pro = html.slice(html.indexOf("professional-works\">Pro"), html.indexOf("personal-works\">Per"));
-    assert.deepEqual([...pro.matchAll(/work-title">([^<]+)/g)].map((m) => m[1]), ["New", "Other", "Old"]);
-    assert.match(html, /<a href="https:\/\/other\.example\/"><img class="work-image" src="\/img\/projects\/other\.webp"/);
-    assert.match(html, /<img class="work-image" src="\/img\/projects\/new\.webp"[^>]*alt="New site"><span class="work-line"><cite class="work-title">New</);
-    assert.match(html.slice(html.indexOf("personal-works\">Per")), /No Section/);
-    const err = execFileSync("sh", ["-c", `node "${script}" --file "${join(dir, "repos.json")}" --page "${join(dir, "index.html")}" --names "${join(dir, "names.json")}" 2>&1 >/dev/null`], { encoding: "utf8" });
-    assert.match(err, /nosection has no "section"/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test("badStarted lists others without a real YYYY-MM date", () => {
   const others = [{ name: "fine", started: "2024-06" }, { name: "none" }, { name: "month", started: "2024-13" }, { name: "text", started: "soon" }];
   assert.deepEqual(badStarted(others).map((o) => o.name), ["none", "month", "text"]);
   assert.deepEqual(badStarted(), []);
+});
+
+test("toEntry holds what the Code page shows", () => {
+  assert.deepEqual(toEntry(repo({ name: "rss-feeds", description: "Feeds." })), {
+    name: "RSS Feeds",
+    url: "https://github.com/samfeldstein/thing",
+    date: "2024-03",
+    section: "personal",
+    description: "Feeds",
+    kind: "Source code",
+  });
+  const config = {
+    names: { x: "A Better Name" },
+    sections: { x: "professional" },
+    images: { x: { image: "x.webp", alt: "A shot" } },
+  };
+  assert.deepEqual(toEntry(repo({ name: "x", homepage: "https://example.com/", description: null }), config), {
+    name: "A Better Name",
+    url: "https://example.com/",
+    date: "2024-03",
+    section: "professional",
+    description: "",
+    kind: "Website",
+    image: "x.webp",
+    alt: "A shot",
+  });
+});
+
+test("toEntry takes the month in UTC, as GitHub stores it", () => {
+  assert.equal(toEntry(repo({ created_at: "2023-12-31T23:30:00Z" })).date, "2023-12");
+  assert.equal(toEntry(repo({ created_at: "2025-01-01T00:00:00Z" })).date, "2025-01");
+});
+
+test("toEntry curls apostrophes, drops the closing period and keeps other characters as they are", () => {
+  assert.equal(toEntry(repo({ description: `Tom & Jerry's <b>"show"</b> $& $1.` })).description, `Tom & Jerry’s <b>"show"</b> $& $1`);
+  assert.equal(toEntry(repo({ description: "   " })).description, "");
+});
+
+test("sectionOf defaults to personal", () => {
+  assert.equal(sectionOf("a", { a: "professional" }), "professional");
+  assert.equal(sectionOf("zzz", {}), "personal");
+  assert.equal(sectionOf("a", { a: "bogus" }), "personal");
+});
+
+test("splitApproved keeps unapproved repositories apart", () => {
+  const { shown, waiting } = splitApproved([repo({ name: "notebook-astro" }), repo({ name: "new-thing" })], { "notebook-astro": "Digital Notebook" });
+  assert.deepEqual(shown.map((r) => r.name), ["notebook-astro"]);
+  assert.deepEqual(waiting.map((r) => r.name), ["new-thing"]);
+});
+
+test("addSkills adds before a closing Claude, or at the end", () => {
+  assert.deepEqual(addSkills(["HTML", "CSS", "Claude"], ["Python", "Vue"]), ["HTML", "CSS", "Python", "Vue", "Claude"]);
+  assert.deepEqual(addSkills(["HTML", "CSS"], ["Python"]), ["HTML", "CSS", "Python"]);
+  assert.deepEqual(addSkills(["HTML"], []), ["HTML"]);
+});
+
+/** Runs the script on throwaway files. Its skills and list start as SKILLS and OLD_LIST. */
+const SKILLS = '["HTML", "Claude"]';
+const OLD_LIST = '["old"]';
+function setUp(t, { repos, config }) {
+  const dir = tempDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const at = (name) => join(dir, name);
+  writeFileSync(at("repos.json"), typeof repos === "string" ? repos : JSON.stringify(repos));
+  writeFileSync(at("names.json"), JSON.stringify(config));
+  writeFileSync(at("list.json"), OLD_LIST);
+  writeFileSync(at("skills.json"), SKILLS);
+  return {
+    run: (...extra) => {
+      const { status, stdout, stderr } = spawnSync("node", [script, "--file", at("repos.json"), "--names", at("names.json"), "--out", at("list.json"), "--skills", at("skills.json"), ...extra], { encoding: "utf8" });
+      return { status, stdout, stderr };
+    },
+    raw: (name) => readFileSync(at(name), "utf8"),
+    json: (name) => JSON.parse(readFileSync(at(name), "utf8")),
+  };
+}
+
+test("a run writes the list, with others merged in by date and their images", (t) => {
+  const { run, json, raw } = setUp(t, {
+    repos: [
+      repo({ name: "old", created_at: "2020-01-01T00:00:00Z" }),
+      repo({ name: "new", created_at: "2024-01-01T00:00:00Z" }),
+      repo({ name: "nosection", created_at: "2022-01-01T00:00:00Z" }),
+      repo({ name: "samfeldstein" }),
+      repo({ name: "fork", fork: true }),
+    ],
+    config: {
+      names: { old: "Old", new: "New", nosection: "No Section" },
+      sections: { old: "professional", new: "professional" },
+      images: { new: { image: "new.webp", alt: "New site" } },
+      others: [{ name: "Other", url: "https://other.example/", started: "2023-01", section: "professional", image: "other.webp", alt: "Other site", description: "Other." }],
+    },
+  });
+  const { status, stdout, stderr } = run();
+  assert.equal(status, 0);
+  assert.match(stdout, /3 repositories/);
+  assert.match(stderr, /nosection has no "section"/);
+  const list = json("list.json");
+  assert.deepEqual(list.map((p) => p.name), ["New", "Other", "No Section", "Old"]);
+  assert.deepEqual(list.map((p) => p.section), ["professional", "professional", "personal", "professional"]);
+  assert.deepEqual(list[1], { name: "Other", url: "https://other.example/", date: "2023-01", section: "professional", description: "Other", kind: "Website", image: "other.webp", alt: "Other site" });
+  assert.deepEqual([list[0].image, list[0].alt], ["new.webp", "New site"]);
+  assert.equal(raw("skills.json"), SKILLS);
+});
+
+test("bad JSON or no repositories: a warning, exit 0 and nothing changed", async (t) => {
+  for (const repos of ["{not json", [repo({ fork: true })]]) {
+    const { run, raw } = setUp(t, { repos, config: { names: { thing: "Thing" } } });
+    const { status, stdout, stderr } = run();
+    assert.equal(status, 0);
+    assert.equal(stdout, "");
+    assert.match(stderr, /nothing changed/);
+    assert.equal(raw("list.json"), OLD_LIST);
+    assert.equal(raw("skills.json"), SKILLS);
+  }
+});
+
+test("an unapproved repository stays off the list and is reported; --approve adds it", (t) => {
+  const { run, json } = setUp(t, {
+    repos: [repo({ name: "rss-feeds" }), repo({ name: "new-thing", created_at: "2025-01-01T00:00:00Z" })],
+    config: { names: { "rss-feeds": "RSS Feeds" } },
+  });
+  const first = run().stdout;
+  assert.match(first, /waiting for your approval/);
+  assert.match(first, /new-thing → "New Thing"/);
+  assert.deepEqual(json("list.json").map((p) => p.name), ["RSS Feeds"]);
+  assert.match(run("--approve").stdout, /approved new-thing as "New Thing"/);
+  assert.deepEqual(json("list.json").map((p) => p.name), ["New Thing", "RSS Feeds"]);
+  assert.deepEqual(json("names.json").names, { "rss-feeds": "RSS Feeds", "new-thing": "New Thing" });
 });

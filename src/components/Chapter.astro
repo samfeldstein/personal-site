@@ -1,0 +1,10 @@
+---
+const { number, title, subtitle } = Astro.props;
+---
+
+<header class="chapter">
+  <p class="chapter-number">Chapter {number}</p>
+  <h1>{title}</h1>
+  <p class="ornament" aria-hidden="true">❦</p>
+  {subtitle && <p class="chapter-subtitle">{subtitle}</p>}
+</header>

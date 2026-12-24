@@ -4,18 +4,22 @@
   "version": "0.0.1",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=22.23.4"
   },
   "scripts": {
-    "sync": "node scripts/sync.mjs",
-    "check": "node scripts/check.mjs",
+    "dev": "astro dev",
+    "dev:phone": "astro dev --host",
+    "build": "astro build && node scripts/version.mjs",
+    "preview": "npm run build && wrangler dev",
     "test": "node --test test/*.test.mjs",
-    "build": "node scripts/sync.mjs --check && node scripts/check.mjs && node --test test/*.test.mjs && node scripts/version.mjs",
     "photos": "node scripts/photos.mjs",
+    "projects": "node scripts/projects.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
-    "dev": "wrangler dev",
-    "dev:phone": "wrangler dev --ip 0.0.0.0",
-    "projects": "node scripts/projects.mjs"
+    "prepare": "[ -n \"$NETLIFY$WORKERS_CI$CF_PAGES\" ] || { for d in \"$STATIC_SITE_STACK\" ~/.claude/skills/static-site-stack ~/.claude/plugins/synced/*/sams-skills/static-site-stack; do [ -f \"$d/scripts/install-hooks.sh\" ] && { sh \"$d/scripts/install-hooks.sh\"; exit 0; }; done; echo 'prepare: static-site-stack skill not found (or too old to have scripts/install-hooks.sh), so git hooks are off; set STATIC_SITE_STACK to its folder and run npm install' >&2; }"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "exiftool-vendored": "^36.0.0",
