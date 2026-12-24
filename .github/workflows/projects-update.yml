@@ -12,6 +12,8 @@ jobs:
   # npm packages run only here, where nothing can write to the repository.
   check:
     runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.hash }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +25,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/projects.mjs --yes
+      - id: list
+        run: echo "hash=$(git diff | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run build
       - run: npm test
@@ -42,7 +46,13 @@ jobs:
       - name: Run projects.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
         run: node scripts/projects.mjs --yes | tee "$RUNNER_TEMP/projects.txt"
+      - name: Stop if this isn't the list that was checked
+        env:
+          CHECKED: ${{ needs.check.outputs.list }}
+        run: |
+          [ "$(git diff | sha256sum | cut -d ' ' -f 1)" = "$CHECKED" ] || { echo "GitHub's answer changed between the two jobs; run this again."; exit 1; }
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,7 +76,10 @@ jobs:
             fi
           } > "$RUNNER_TEMP/body.md"
           if git diff --quiet; then
-            gh issue create --title "Repositories waiting for approval on the Code page" --body-file "$RUNNER_TEMP/body.md"
+            title="Repositories waiting for approval on the Code page"
+            if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
+              gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+            fi
             exit 0
           fi
           git config user.name "github-actions[bot]"
