@@ -7,8 +7,9 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import config from "../site.config.json" with { type: "json" };
 import about from "../src/data/about.json" with { type: "json" };
 import approved from "../scripts/projects.json" with { type: "json" };
@@ -182,4 +183,41 @@ test("every project image and gallery photo is used, and project images stay und
   const files = (dir) => readdirSync(inDist(dir)).filter((name) => !name.startsWith(".")).map((name) => `/${dir}/${name}`);
   none([...files("img/projects"), ...files("img/photos")].filter((file) => !used.has(file)).map((file) => `${file} isn't used on any page`));
   none(files("img/projects").filter((file) => statSync(inDist(file)).size > 80 * 1024).map((file) => `${file} is over 80 KB`));
+});
+
+test("each image's width and height in the HTML have the shape of its files", async () => {
+  const images = new Map();
+  for (const p of pages) {
+    for (const { name, attrs } of p.tags) {
+      if (name !== "img" || !attrs.src?.startsWith("/")) continue;
+      for (const url of [attrs.src, ...(attrs.srcset ?? "").split(",").map((part) => part.trim().split(/\s+/)[0])].filter(Boolean)) {
+        images.set(`${url} ${attrs.width}x${attrs.height}`, { page: p.path, url, width: Number(attrs.width), height: Number(attrs.height) });
+      }
+    }
+  }
+  assert.ok(images.size > 0, "no images found");
+  const problems = await Promise.all(
+    [...images.values()].map(async ({ page: path, url, width, height }) => {
+      const file = await sharp(inDist(url)).metadata();
+      if (!width || !height) return url.endsWith(".svg") ? null : `${path}: ${url} has no width or height`;
+      // Resizing rounds the height, by up to 2 pixels when sharp shrinks a JPEG as it loads.
+      return Math.abs((file.width * height) / width - file.height) <= 2 ? null : `${path}: ${url} is ${file.width}x${file.height}, but the HTML says ${width}x${height}`;
+    }),
+  );
+  none(problems.filter(Boolean));
+});
+
+test("the redirects stay under Cloudflare's limits, lead to real files, and hide none that the site serves", () => {
+  const rules = readFileSync(inDist("_redirects"), "utf8").split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("#")).map((line) => line.split(/\s+/));
+  // Cloudflare counts every rule after the first one with a placeholder, and ignores those past 100.
+  const first = rules.findIndex(([from]) => /[*]|:[A-Za-z]/.test(from));
+  const dynamic = first < 0 ? 0 : rules.length - first;
+  assert.ok(dynamic <= 100, `${dynamic} redirects from the first one with a placeholder on, and Cloudflare ignores those after 100`);
+  none(rules.filter(([, to]) => to.startsWith("/") && !to.includes(":")).filter(([, to]) => !existsSync(inDist(to.endsWith("/") ? `${to}index.html` : to))).map(([from, to]) => `${from} leads to ${to}, which isn't there`));
+  const served = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => `/${relative(dist, join(entry.parentPath, entry.name))}`);
+  const addresses = [...served, ...served.filter((file) => file.endsWith("/index.html")).map((file) => file.slice(0, -"index.html".length))];
+  for (const [from] of rules) {
+    const pattern = new RegExp(`^${from.split(/(\*|:[A-Za-z]\w*)/).map((part, i) => (i % 2 ? (part === "*" ? ".*" : "[^/]+") : part.replace(/[.\\+?^${}()|[\]]/g, "\\$&"))).join("")}$`);
+    none(addresses.filter((address) => pattern.test(address)).map((address) => `${from} hides ${address}`));
+  }
 });

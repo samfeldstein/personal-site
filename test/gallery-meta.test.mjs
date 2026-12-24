@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { altText, missingMeta, photoDate, place, shownTitle } from "../scripts/gallery-meta.mjs";
+import { execFileSync } from "node:child_process";
+import { ExifDate, ExifDateTime } from "exiftool-vendored";
+import { altText, missingMeta, photoDate, place, shownTitle, takenAt } from "../scripts/gallery-meta.mjs";
 
 test("place puts Lightroom's Sublocation before the city and state", () => {
   assert.equal(place({ Location: "Fillmore Auditorium", City: "Denver", State: "CO" }), "Fillmore Auditorium, Denver, CO");
@@ -37,4 +39,22 @@ test("missingMeta lists each empty field", () => {
   assert.deepEqual(missingMeta({ title: "Cat", alt: "A cat.", place: "Marfa, TX" }), []);
   assert.deepEqual(missingMeta({ title: " ", alt: "", place: "" }), ["title", "Alt Text", "location"]);
   assert.deepEqual(missingMeta({ title: "Cat 2", alt: "  ", place: "Marfa, TX" }), ["Alt Text"]);
+});
+
+test("takenAt reads a date without a zone in Central time, whatever zone the computer is in", () => {
+  const script = `
+    import { ExifDateTime } from "exiftool-vendored";
+    import { takenAt } from "./scripts/gallery-meta.mjs";
+    console.log(["2022:09:30 21:21:19", "2022:09:30 20:43:49-05:00", "2022:09:30 20:39:37"].map((date) => takenAt(ExifDateTime.from(date))).join());`;
+  const run = (TZ) => execFileSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, TZ }, cwd: new URL("..", import.meta.url), encoding: "utf8" }).trim();
+  const expected = ["2022-10-01T02:21:19Z", "2022-10-01T01:43:49Z", "2022-10-01T01:39:37Z"].map((time) => Date.parse(time)).join();
+  assert.equal(run("UTC"), expected);
+  assert.equal(run("Asia/Tokyo"), expected);
+});
+
+test("takenAt handles a date with no time, and no date", () => {
+  assert.equal(takenAt(ExifDate.from("2022:09:30")), Date.parse("2022-09-30T18:00:00Z"));
+  assert.ok(takenAt(ExifDateTime.from("2022:09:30 23:00:00")) > takenAt(ExifDate.from("2022:09:30")));
+  assert.equal(takenAt(null), null);
+  assert.equal(takenAt("Unknown"), null);
 });

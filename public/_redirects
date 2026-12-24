@@ -38,3 +38,53 @@
 /uses    /code/    301
 /uses/    /code/    301
 /img/photos/:name.webp    /img/photos/:name.avif    301
+
+# Gallery photos under the names Astro gave them before October 2026 (issue 21).
+# First the photos renamed since; a code after the dot tells apart two photos that
+# once shared a name. Then the rest, by file type, so the scripts now in /_astro/
+# still load. A photo no longer in the gallery ends in a 404, but one old
+# telephone-lines goes to the gallery, since that name now belongs to another photo.
+/_astro/telephone-lines.BsNNLe43:rest    /photos/    301
+/_astro/1-baby-possum.:rest    /img/photos/baby-possum-936.avif    301
+/_astro/possum.:rest    /img/photos/baby-possum-936.avif    301
+/_astro/DSC01871.:rest    /img/photos/coffee-lid-936.avif    301
+/_astro/DSC02173.:rest    /img/photos/funnel-cake-936.avif    301
+/_astro/DSC02184.:rest    /img/photos/cholla-936.avif    301
+/_astro/DSC02202.:rest    /img/photos/telephone-lines-936.avif    301
+/_astro/DSC02501.:rest    /img/photos/joni-2-936.avif    301
+/_astro/DSC02565.:rest    /img/photos/people-walking-936.avif    301
+/_astro/DSC02566.:rest    /img/photos/dublin-underground-936.avif    301
+/_astro/DSC02686_Original.:rest    /img/photos/gypsy-4-936.avif    301
+/_astro/DSC02689.:rest    /img/photos/window-yard-936.avif    301
+/_astro/DSC02756.:rest    /img/photos/curved-leaf-936.avif    301
+/_astro/DSC02759.:rest    /img/photos/waterfall-936.avif    301
+/_astro/DSC02767.:rest    /img/photos/luke-skyglider-936.avif    301
+/_astro/DSC02803.:rest    /img/photos/luke-936.avif    301
+/_astro/DSC02824.:rest    /img/photos/moving-piano-936.avif    301
+/_astro/DSC02900.:rest    /img/photos/mounted-shooting-936.avif    301
+/_astro/DSC03565.:rest    /img/photos/parasailing-936.avif    301
+/_astro/andrew-bird-3-grayscale.:rest    /img/photos/andrew-bird-3-936.avif    301
+/_astro/barksdales.CEDZ70QG:rest    /img/photos/barksdales-3-936.avif    301
+/_astro/barksdales-2.Dw_kCq_c:rest    /img/photos/barksdales-3-936.avif    301
+/_astro/barksdales-3.d7IU2zlI:rest    /img/photos/barksdales-936.avif    301
+/_astro/boston-harbor-edited-color.:rest    /img/photos/harbor-chain-2-936.avif    301
+/_astro/boston-pub-singer-edited-color.:rest    /img/photos/boston-pub-singer-original-936.avif    301
+/_astro/dwayne-dopsie.CrfL7gEu:rest    /img/photos/dwayne-dopsie-2-936.avif    301
+/_astro/dwayne-dopsie-2.h3giyKqT:rest    /img/photos/dwayne-dopsie-936.avif    301
+/_astro/horse.:rest    /img/photos/millie-936.avif    301
+/_astro/man-stairs.:rest    /img/photos/john-walking-936.avif    301
+/_astro/no-oranges.:rest    /img/photos/oranges-prohibited-936.avif    301
+/_astro/ocotillio-ruidosa.:rest    /img/photos/ocotillo-sideways-2-936.avif    301
+/_astro/ocotillio-sunrise.:rest    /img/photos/ocotillo-sunrise-936.avif    301
+/_astro/old-car.:rest    /img/photos/junk-car-936.avif    301
+/_astro/roberts-fiddler-1-edited-grayscale.:rest    /img/photos/roberts-fiddler-936.avif    301
+/_astro/roberts-fiddler-2-grayscale.:rest    /img/photos/roberts-fiddler-2-936.avif    301
+/_astro/roberts-singer-1-grayscale.:rest    /img/photos/roberts-singer-3-936.avif    301
+/_astro/roberts-singer-2-edited-grayscale.:rest    /img/photos/roberts-singer-936.avif    301
+/_astro/roberts-singer-3-edited-grayscale.:rest    /img/photos/roberts-singer-2-936.avif    301
+/_astro/stripes.:rest    /img/photos/gas-station-night-936.avif    301
+/_astro/telephone-lines-2.:rest    /img/photos/telephone-lines-936.avif    301
+/_astro/:name.:code.avif    /img/photos/:name-936.avif    301
+/_astro/:name.:code.webp    /img/photos/:name-936.avif    301
+/_astro/:name.:code.jpg    /img/photos/:name-936.avif    301
+/_astro/:name.:code.jpeg    /img/photos/:name-936.avif    301

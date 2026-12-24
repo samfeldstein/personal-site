@@ -1,5 +1,5 @@
 # dependencies
-node_modules/
+node_modules
 
 # baseline build of the old Astro site, for comparison
 .reference/
