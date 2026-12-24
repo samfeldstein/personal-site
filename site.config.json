@@ -1,7 +1,7 @@
 {
   "root": "dist",
   "built": true,
-  "siteUrl": "https://samfeldstein.xyz",
+  "siteUrl": "https://samfeldstein.com",
   "timeZone": "America/Denver",
   "moduleScripts": true,
   "allowedHosts": ["notes.samfeldstein.xyz", "www.w3.org"],

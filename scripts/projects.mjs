@@ -179,7 +179,7 @@ function nextLink(header) {
   return null;
 }
 
-const headers = { Accept: "application/vnd.github+json", "User-Agent": "samfeldstein.xyz" };
+const headers = { Accept: "application/vnd.github+json", "User-Agent": "samfeldstein.com" };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
 async function get(url) {

@@ -295,9 +295,9 @@ h3 {
   color: var(--ink-faded);
 }
 
-a[href^="http"]:not(.toc a, .works a, .work, [href^="https://samfeldstein.xyz"])::after,
-.toc a[href^="http"]:not([href^="https://samfeldstein.xyz"]) > span::after,
-.works a[href^="http"]:not([href^="https://samfeldstein.xyz"]) .work-source::after {
+a[href^="http"]:not(.toc a, .works a, .work, [href^="https://samfeldstein.com"])::after,
+.toc a[href^="http"]:not([href^="https://samfeldstein.com"]) > span::after,
+.works a[href^="http"]:not([href^="https://samfeldstein.com"]) .work-source::after {
   content: "\2197" / ", external";
   display: inline-block;
   margin-left: 0.2em;
@@ -307,7 +307,7 @@ a[href^="http"]:not(.toc a, .works a, .work, [href^="https://samfeldstein.xyz"])
   opacity: 0.9;
 }
 /* inline-block allows a line break before the arrow, which can strand it alone. */
-.works a[href^="http"]:not([href^="https://samfeldstein.xyz"]) .work-source::after {
+.works a[href^="http"]:not([href^="https://samfeldstein.com"]) .work-source::after {
   display: inline;
 }
 
