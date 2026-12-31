@@ -15,7 +15,7 @@
     "photos": "node scripts/photos.mjs",
     "projects": "node scripts/projects.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
-    "prepare": "[ -n \"$NETLIFY$WORKERS_CI$CF_PAGES\" ] || { for d in \"$STATIC_SITE_STACK\" ~/.claude/skills/static-site-stack ~/.claude/plugins/synced/*/sams-skills/static-site-stack; do [ -f \"$d/scripts/install-hooks.sh\" ] && { sh \"$d/scripts/install-hooks.sh\"; exit 0; }; done; echo 'prepare: static-site-stack skill not found (or too old to have scripts/install-hooks.sh), so git hooks are off; set STATIC_SITE_STACK to its folder and run npm install' >&2; }"
+    "prepare": "[ -n \"$NETLIFY$WORKERS_CI$CF_PAGES\" ] || { for d in \"$WEB_STACK\" ~/.claude/skills/web-stack ~/.claude/plugins/synced/*/sams-skills/web-stack; do [ -f \"$d/scripts/install-hooks.sh\" ] && { sh \"$d/scripts/install-hooks.sh\"; exit 0; }; done; echo 'prepare: web-stack skill not found (or too old to have scripts/install-hooks.sh), so git hooks are off; set WEB_STACK to its folder and run npm install' >&2; }"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
