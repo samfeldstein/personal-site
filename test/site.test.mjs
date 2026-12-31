@@ -1,7 +1,7 @@
 /*
   Checks the built site in dist/, so run `npm run build` first (the pre-push
   hook and CI do). It covers what's particular to this site, and that every
-  link and file resolves; the static-site-stack skill's check.mjs covers the
+  link and file resolves; the web-stack skill's check.mjs covers the
   rest (titles, canonicals, sitemap, script and host rules, size budgets).
 */
 import { before, test } from "node:test";
