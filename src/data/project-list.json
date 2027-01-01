@@ -8,6 +8,14 @@
     "kind": "Source code"
   },
   {
+    "name": "Notebook Site",
+    "url": "https://notebook-site.samfeldstein.workers.dev",
+    "date": "2026-10",
+    "section": "personal",
+    "description": "A read-only website and template for my Markdown notebook",
+    "kind": "Website"
+  },
+  {
     "name": "Presswork Web Co",
     "url": "https://presswork.dev",
     "date": "2026-10",
@@ -16,14 +24,6 @@
     "kind": "Website",
     "image": "presswork-web-co.webp",
     "alt": "Home page: Your website, fully managed"
-  },
-  {
-    "name": "Notebook Site",
-    "url": "https://notebook-site.samfeldstein.workers.dev",
-    "date": "2026-10",
-    "section": "personal",
-    "description": "A read-only website and template for my Markdown notebook",
-    "kind": "Website"
   },
   {
     "name": "RSS Feeds",
@@ -54,14 +54,6 @@
     "alt": "Home page: the logo, with figures walking and in wheelchairs on blue mountain peaks, and the line Providing whole-child care to children of all ages and abilities"
   },
   {
-    "name": "Shelf Talkers",
-    "url": "https://shelftalkers.samfeldstein.xyz",
-    "date": "2025-06",
-    "section": "personal",
-    "description": "A simple web app for formatting shelf talkers",
-    "kind": "Website"
-  },
-  {
     "name": "Postoley Dance Ensemble",
     "url": "https://postoley.org",
     "date": "2025-04",
@@ -70,14 +62,6 @@
     "kind": "Website",
     "image": "postoley-dance-ensemble.webp",
     "alt": "Home page: illuminated headings above photos of folk dancers"
-  },
-  {
-    "name": "Digital Notebook",
-    "url": "https://notes.samfeldstein.xyz/",
-    "date": "2024-10",
-    "section": "personal",
-    "description": "A wiki-like personal notebook built with Astro. Superseded by my notebook site project",
-    "kind": "Website"
   },
   {
     "name": "Personal Site",
